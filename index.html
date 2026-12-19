@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>COURTSIDE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base app styling and dark theme tokens */
+    body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: #FFFFFF; -webkit-tap-highlight-color: transparent; }
+    .bg-navy { background-color: #17365D; }
+    .text-accent { color: #8ECBFF; }
+    .bg-accent { background-color: #8ECBFF; }
+    .border-navy { border-color: #1E3A5F; }
+    .card { background-color: #141925; border: 1px solid #1E293B; }
+    .btn-touch { min-height: 44px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- AUTH / SIGN-IN SCREEN -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm card rounded-2xl p-6 shadow-2xl border border-navy">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-navy text-accent text-2xl font-extrabold mb-3 shadow-lg">C</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">COURTSIDE</h1>
+        <p class="text-xs text-slate-400 mt-1">Private Basketball Statistics HQ</p>
+      </div>
+      <div id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Username / Jersey #</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="e.g. manager or #1"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}"
+            class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#8ECBFF]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter password"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}"
+            class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#8ECBFF]">
+        </div>
+        <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-950/50 border border-rose-800 rounded-lg p-2.5 text-center"></div>
+        <button id="login-submit-btn" type="button" onclick="handleLogin(event)" class="w-full btn-touch bg-navy hover:bg-[#1f4678] text-white font-bold rounded-xl py-3 transition">
+          Sign In
+        </button>
+        <button type="button" onclick="resetAppStorage()" class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-accent transition">
+          Reset Saved Data & Reload Logins
+        </button>
+      </div>
+      <div class="mt-5 pt-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
+        <p class="font-semibold text-slate-300">Team Logins:</p>
+        <p>Manager: <span class="text-accent font-mono">manager</span> / <span class="text-accent font-mono">courtside26</span></p>
+        <p>Players: Add player logins inside <span class="text-accent font-mono">Accounts</span> after signing in</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto pb-20">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-[#0B0F19]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-navy flex items-center justify-center text-accent font-extrabold text-sm">C</div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-wide leading-none">COURTSIDE</h1>
+          <span id="header-team-badge" class="text-[10px] font-semibold text-accent uppercase tracking-wider">VARSITY</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex bg-[#141925] rounded-lg p-0.5 border border-slate-800">
+          <button onclick="switchTeam('Varsity')" id="team-btn-Varsity" class="px-2.5 py-1 text-xs font-bold rounded-md transition">V</button>
+          <button onclick="switchTeam('JV')" id="team-btn-JV" class="px-2.5 py-1 text-xs font-bold rounded-md transition">JV</button>
+        </div>
+        <button onclick="handleLogout()" title="Sign Out" class="px-2.5 py-1.5 text-xs font-semibold text-slate-300 bg-[#141925] border border-slate-800 rounded-lg hover:text-white">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT VIEWS -->
+    <main id="main-content" class="flex-1 p-4 space-y-4">
+      <div class="card rounded-2xl p-5 text-center space-y-2">
+        <p class="text-sm font-bold text-accent">COURTSIDE Loading...</p>
+        <p class="text-xs text-slate-400">If you see this after signing in, tap below to open Home.</p>
+        <button type="button" onclick="renderView()" class="px-4 py-2 bg-navy text-white text-xs font-bold rounded-lg">Open Dashboard</button>
+      </div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#0E131F]/95 backdrop-blur border-t border-slate-800">
+      <div class="max-w-2xl mx-auto grid grid-cols-5">
+        <button onclick="navigate('home')" data-nav="home" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏠</span><span>Home</span>
+        </button>
+        <button onclick="navigate('games')" data-nav="games" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏀</span><span>Games</span>
+        </button>
+        <button onclick="navigate('roster')" data-nav="roster" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">👥</span><span>Roster</span>
+        </button>
+        <button onclick="navigate('playerStats')" data-nav="playerStats" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">📊</span><span>Players</span>
+        </button>
+        <button onclick="navigate('seasonStats')" data-nav="seasonStats" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏆</span><span>Season</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-navy border border-[#8ECBFF]/40 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl"></div>
+
+  <script>
+    const STORAGE_KEY = 'courtside_v2_data';
+    const SESSION_KEY = 'courtside_v2_session';
+
+    // Memory-backed fallback so login works even if localStorage throws or is cleared on reload
+    let memoryState = null;
+    let memorySession = null;
+
+    // SHA-256 helper with safe fallback if Web Crypto is unavailable
+    async function hashPassword(str) {
+      try {
+        if (window.crypto && crypto.subtle && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      return 'plain_' + btoa(unescape(encodeURIComponent(str)));
+    }
+
+    // Default initial state with cleared roster & schedule for fresh setup
+    async function getDefaultState() {
+      const mgrHash = await hashPassword('courtside26');
+      return {
+        season: '2026-27 Season',
+        activeTeam: 'Varsity',
+        accounts: [
+          { id: 'acc_mgr', username: 'manager', displayName: 'COURTSIDE', role: 'manager', jersey: null, passwordHash: mgrHash }
+        ],
+        players: [],
+        games: []
+      };
+    }
+
+    let state = null;
+    let currentUser = null;
+    let currentView = 'home';
+    let activeGameId = null;
+    let reviewPlayerJersey = null;
+    let playerStatsMode = 'oneByOne'; // 'oneByOne' | 'chart'
+    let selectedStatJersey = null;
+
+    // Draft possession state for live tracker
+    let draftEvents = [];
+    let draftPaintTouch = false;
+    let draftPaintPlayer = null;
+    let selectedJersey = null;
+
+    function saveState() {
+      memoryState = JSON.parse(JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function saveSession() {
+      memorySession = currentUser ? JSON.parse(JSON.stringify(currentUser)) : null;
+      try {
+        if (currentUser) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function loadSavedState() {
+      if (memoryState && Array.isArray(memoryState.accounts)) {
+        return JSON.parse(JSON.stringify(memoryState));
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.accounts)) {
+            memoryState = JSON.parse(JSON.stringify(parsed));
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function loadSavedSession() {
+      if (memorySession && memorySession.id) {
+        return JSON.parse(JSON.stringify(memorySession));
+      }
+      try {
+        const sess = localStorage.getItem(SESSION_KEY);
+        if (sess) {
+          const parsed = JSON.parse(sess);
+          if (parsed && parsed.id) {
+            memorySession = JSON.parse(JSON.stringify(parsed));
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function getCurrentUser() {
+      return currentUser;
+    }
+
+    function isManager() {
+      return Boolean(currentUser && currentUser.role === 'manager');
+    }
+
+    // Explicitly show either the sign-in screen or the main app shell
+    function setAuthVisibility(loggedIn) {
+      const authEl = document.getElementById('auth-screen');
+      const shellEl = document.getElementById('app-shell');
+      if (!authEl || !shellEl) return;
+      if (loggedIn && currentUser && currentUser.id) {
+        authEl.style.setProperty('display', 'none', 'important');
+        authEl.classList.add('hidden');
+        shellEl.style.setProperty('display', 'flex', 'important');
+        shellEl.classList.remove('hidden');
+      } else {
+        shellEl.style.setProperty('display', 'none', 'important');
+        shellEl.classList.add('hidden');
+        authEl.style.setProperty('display', 'flex', 'important');
+        authEl.classList.remove('hidden');
+      }
+    }
+
+    async function init() {
+      state = loadSavedState();
+      if (!state) {
+        state = await getDefaultState();
+        saveState();
+      }
+
+      currentUser = loadSavedSession();
+      if (currentUser && currentUser.id) {
+        setAuthVisibility(true);
+        updateTeamSwitcherUI();
+        navigate('home');
+      } else {
+        currentUser = null;
+        setAuthVisibility(false);
+      }
+    }
+
+    async function handleLogin(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+
+      const errEl = document.getElementById('login-error');
+      const btnEl = document.getElementById('login-submit-btn');
+
+      try {
+        if (errEl) errEl.classList.add('hidden');
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.textContent = 'Signing In...';
+        }
+
+        if (!state || !Array.isArray(state.accounts)) {
+          state = loadSavedState() || await getDefaultState();
+          saveState();
+        }
+
+        const rawUser = (document.getElementById('login-username').value || '').trim().toLowerCase();
+        const rawPass = document.getElementById('login-password').value || '';
+
+        const hash = await hashPassword(rawPass);
+        const found = state.accounts.find(a => {
+          const u = String(a.username || '').toLowerCase();
+          const matchUser = (u === rawUser) || (a.jersey && rawUser === String(a.jersey).toLowerCase()) || (a.jersey && rawUser === '#' + String(a.jersey).toLowerCase());
+          return matchUser && (a.passwordHash === hash || a.password === rawPass);
+        });
+
+        if (!found) {
+          if (errEl) {
+            errEl.textContent = 'Invalid username/jersey or password.';
+            errEl.classList.remove('hidden');
+          }
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = 'Sign In';
+          }
+          return;
+        }
+
+        currentUser = {
+          id: found.id,
+          username: found.username,
+          displayName: found.displayName || found.username,
+          role: found.role,
+          jersey: found.jersey
+        };
+        saveSession();
+        setAuthVisibility(true);
+        updateTeamSwitcherUI();
+        currentView = 'home';
+        renderView();
+        try {
+          window.scrollTo(0, 0);
+        } catch (scrollErr) {}
+
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Sign In';
+        }
+      } catch (err) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Sign In';
+        }
+        if (errEl) {
+          errEl.textContent = 'Sign-in error: ' + (err && err.message ? err.message : 'Please try again.');
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      saveSession();
+      const passInput = document.getElementById('login-password');
+      if (passInput) passInput.value = '';
+      setAuthVisibility(false);
+    }
+
+    async function resetAppStorage() {
+      memoryState = null;
+      memorySession = null;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+      currentUser = null;
+      state = await getDefaultState();
+      saveState();
+      setAuthVisibility(false);
+      document.getElementById('login-error').classList.add('hidden');
+      showToast('Login data reset! Try manager / courtside26');
+    }
+
+    function switchTeam(team) {
+      state.activeTeam = team;
+      saveState();
+      updateTeamSwitcherUI();
+      renderView();
+    }
+
+    function updateTeamSwitcherUI() {
+      document.getElementById('header-team-badge').textContent = state.activeTeam.toUpperCase();
+      const vBtn = document.getElementById('team-btn-Varsity');
+      const jBtn = document.getElementById('team-btn-JV');
+      if (state.activeTeam === 'Varsity') {
+        vBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-navy text-accent';
+        jBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-400';
+      } else {
+        jBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-navy text-accent';
+        vBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-400';
+      }
+    }
+
+    function navigate(view, gameId = null) {
+      currentView = view;
+      if (gameId) activeGameId = gameId;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view || (view === 'gameReport' || view === 'tracker' || view === 'review') && btn.dataset.nav === 'games';
+        btn.className = active
+          ? 'nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-bold text-accent'
+          : 'nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-400';
+      });
+      renderView();
+      window.scrollTo(0, 0);
+    }
+
+    function renderView() {
+      const root = document.getElementById('main-content');
+      if (currentView === 'home') root.innerHTML = renderHome();
+      else if (currentView === 'games') root.innerHTML = renderGames();
+      else if (currentView === 'roster') root.innerHTML = renderRoster();
+      else if (currentView === 'playerStats') root.innerHTML = renderPlayerStats();
+      else if (currentView === 'seasonStats') root.innerHTML = renderSeasonStats();
+      else if (currentView === 'tracker') root.innerHTML = renderTracker();
+      else if (currentView === 'review') root.innerHTML = renderReview();
+      else if (currentView === 'gameReport') root.innerHTML = renderGameReport();
+    }
+
+    // STATS ENGINE
+    function calcGameStats(game) {
+      const byJersey = {};
+      const team = { pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, ptPts: 0, to: 0, foulsDrawn: 0 };
+
+      const ensure = (j) => {
+        const key = String(j || '?');
+        if (!byJersey[key]) byJersey[key] = { jersey: key, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, ptPts: 0, to: 0, foulsDrawn: 0 };
+        return byJersey[key];
+      };
+
+      (game.possessions || []).forEach(p => {
+        if (p.paintTouch) {
+          team.pt++;
+          if (p.paintTouchPlayer) ensure(p.paintTouchPlayer).pt++;
+        }
+        (p.events || []).forEach(ev => {
+          const ps = ensure(ev.jersey);
+          if (ev.type === 'lu' || ev.type === 'mr') {
+            ps.a2++; team.a2++;
+            if (ev.made) {
+              ps.m2++; team.m2++;
+              ps.pts += 2; team.pts += 2;
+              if (p.paintTouch) { ps.ptPts += 2; team.ptPts += 2; }
+            }
+          } else if (ev.type === '3pt') {
+            ps.a3++; team.a3++;
+            if (ev.made) {
+              ps.m3++; team.m3++;
+              ps.pts += 3; team.pts += 3;
+              if (p.paintTouch) { ps.ptPts += 3; team.ptPts += 3; }
+            }
+          } else if (ev.type === 'ft') {
+            ps.fta++; team.fta++;
+            if (ev.made) {
+              ps.ftm++; team.ftm++;
+              ps.pts += 1; team.pts += 1;
+              if (p.paintTouch) { ps.ptPts += 1; team.ptPts += 1; }
+            }
+          } else if (ev.type === 'to') {
+            ps.to++; team.to++;
+          } else if (ev.type === 'oppfoul') {
+            ps.foulsDrawn++; team.foulsDrawn++;
+          }
+        });
+      });
+
+      return { byJersey, team };
+    }
+
+    function pct(m, a) {
+      if (!a) return '0%';
+      return Math.round((m / a) * 100) + '%';
+    }
+
+    function formatEventBadge(ev, oppFoulLabel) {
+      const fLabel = oppFoulLabel || 'OPPfoul';
+      if (ev.type === 'lu') return `l.u. ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === 'mr') return `m.r. ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === '3pt') return `3 ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === 'ft') return `${ev.made ? '●' : '○'}`;
+      if (ev.type === 'to') return `t.o.`;
+      if (ev.type === 'oppfoul') return fLabel;
+      if (ev.type === 'pt') return `PT ✓`;
+      if (ev.type === 'oreb') return `OREB`;
+      return ev.type;
+    }
+
+    // HOME VIEW in renderHome()
+    function renderHome() {
+      const user = getCurrentUser();
+      const rawName = (user && (user.displayName || user.username)) ? String(user.displayName || user.username).trim() : 'there';
+      const displayGreetingName = rawName.split(/\s+/)[0];
+
+      const teamGames = state.games.filter(g => g.team === state.activeTeam).sort((a, b) => b.date.localeCompare(a.date));
+      const completed = teamGames.filter(g => g.status === 'Completed');
+      let wins = 0, losses = 0, pf = 0, pa = 0;
+      completed.forEach(g => {
+        const s = calcGameStats(g).team.pts;
+        pf += s; pa += (Number(g.oppScore) || 0);
+        if (s > (Number(g.oppScore) || 0)) wins++; else if (s < (Number(g.oppScore) || 0)) losses++;
+      });
+
+      const recent = teamGames.slice(0, 3);
+
+      return `
+        <div class="card rounded-2xl p-5 bg-gradient-to-br from-[#17365D] to-[#111827] border border-navy">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-[11px] font-bold text-accent uppercase tracking-wider">${state.season} • ${state.activeTeam}</p>
+              <h2 id="home-greeting" class="text-2xl font-extrabold mt-1">Welcome, ${displayGreetingName}</h2>
+              <p class="text-xs text-slate-300 mt-1">${isManager() ? 'Manager Mode • Full Editing Enabled' : `Player Mode • #${user.jersey || ''} Read-Only Access`}</p>
+            </div>
+            ${isManager() ? `<button onclick="openAccountsModal()" class="px-3 py-1.5 bg-[#0B0F19]/60 border border-slate-600 rounded-lg text-[11px] font-bold text-accent">Accounts</button>` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-white">${wins}-${losses}</div>
+              <div class="text-[10px] text-slate-400">Record</div>
+            </div>
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-accent">${completed.length ? (pf / completed.length).toFixed(1) : '0.0'}</div>
+              <div class="text-[10px] text-slate-400">PPG</div>
+            </div>
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-white">${completed.length ? (pa / completed.length).toFixed(1) : '0.0'}</div>
+              <div class="text-[10px] text-slate-400">Opp PPG</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="navigate('games')" class="card rounded-xl p-3.5 text-left hover:border-[#8ECBFF]/50 transition">
+            <div class="text-xl mb-1">🏀</div>
+            <div class="text-sm font-bold">Games</div>
+            <div class="text-[11px] text-slate-400">${teamGames.length} scheduled</div>
+          </button>
+          <button onclick="navigate('roster')" class="card rounded-xl p-3.5 text-left hover:border-[#8ECBFF]/50 transition">
+            <div class="text-xl mb-1">👥</div>
+            <div class="text-sm font-bold">Roster</div>
+            <div class="text-[11px] text-slate-400">${state.players.filter(p => p.team === state.activeTeam).length} players</div>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Games</h3>
+          ${recent.length ? recent.map(g => {
+            const ourPts = calcGameStats(g).team.pts;
+            const oppPts = Number(g.oppScore) || 0;
+            const wlBadge = g.status === 'Completed'
+              ? (ourPts > oppPts ? `<span class="text-emerald-400 font-extrabold">W, ${ourPts}-${oppPts}</span>`
+                : ourPts < oppPts ? `<span class="text-rose-400 font-extrabold">L, ${ourPts}-${oppPts}</span>`
+                : `<span class="text-amber-300 font-extrabold">T, ${ourPts}-${oppPts}</span>`)
+              : `<span class="text-slate-400 font-bold">${ourPts}-${oppPts}</span>`;
+            return `
+              <div onclick="openGameReport('${g.id}')" class="card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-[#8ECBFF]/50 transition">
+                <div>
+                  <div class="text-sm font-bold">vs ${g.opponent}</div>
+                  <div class="text-[11px] text-slate-400">${g.date} • ${g.homeAway} • ${g.status}</div>
+                </div>
+                <div class="text-right text-xs">
+                  ${wlBadge}
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="card rounded-xl p-4 text-center text-xs text-slate-400">No games added yet for ${state.activeTeam}.</div>`}
+        </div>
+      `;
+    }
+
+    // GAMES VIEW
+    function renderGameCard(g) {
+      const stats = calcGameStats(g).team;
+      const badgeColor = g.status === 'Completed' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' :
+        g.status === 'In progress' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-slate-800 text-slate-300 border-slate-700';
+      return `
+        <div class="card rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold">vs ${g.opponent}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold ${badgeColor}">${g.status}${g.quarter && g.status !== 'Completed' ? ' • ' + g.quarter : ''}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${g.date} • ${g.homeAway}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold">${stats.pts} - ${g.oppScore || 0}</div>
+              <div class="text-[10px] text-slate-400">${(g.possessions || []).length} poss</div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            ${isManager() ? `<button onclick="openTracker('${g.id}')" class="flex-1 btn-touch bg-navy hover:bg-[#1f4678] text-white text-xs font-bold rounded-lg">${g.status === 'Completed' ? 'Edit / Track' : 'Track Live'}</button>` : ''}
+            ${isManager() ? `<button onclick="openEditGameModal('${g.id}')" class="px-3 btn-touch bg-slate-800 border border-slate-700 text-accent text-xs font-bold rounded-lg">Edit Game</button>` : ''}
+            <button onclick="openGameReport('${g.id}')" class="flex-1 btn-touch bg-[#0B0F19] border border-slate-700 text-slate-200 text-xs font-bold rounded-lg">Report & Log</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGames() {
+      const teamGames = state.games.filter(g => g.team === state.activeTeam).sort((a, b) => b.date.localeCompare(a.date));
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">${state.activeTeam} Games</h2>
+          ${isManager() ? `<button onclick="openNewGameModal()" class="px-3.5 py-2 bg-navy text-accent text-xs font-bold rounded-xl">+ New Game</button>` : ''}
+        </div>
+        <div class="space-y-3">
+          ${teamGames.length ? teamGames.map(g => renderGameCard(g)).join('') : `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">No games yet.</div>`}
+        </div>
+      `;
+    }
+
+    function openNewGameModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">New ${state.activeTeam} Game</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="createGame(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent</label>
+              <input id="ng-opp" required placeholder="e.g. Minden" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent Foul Shorthand</label>
+              <input id="ng-foul" required placeholder="e.g. Minfoul, WLfoul" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Date</label>
+                <input id="ng-date" type="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Location</label>
+                <select id="ng-ha" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <option value="Home">Home</option>
+                  <option value="Away">Away</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Create Game</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function createGame(e) {
+      e.preventDefault();
+      if (!isManager()) return;
+      const g = {
+        id: 'g_' + Date.now(),
+        date: document.getElementById('ng-date').value,
+        opponent: document.getElementById('ng-opp').value.trim(),
+        oppFoulLabel: document.getElementById('ng-foul').value.trim() || 'OPPfoul',
+        team: state.activeTeam,
+        homeAway: document.getElementById('ng-ha').value,
+        status: 'In progress',
+        quarter: 'Q1',
+        oppScore: 0,
+        location: '',
+        notes: '',
+        reviewedPlayers: [],
+        possessions: []
+      };
+      state.games.push(g);
+      saveState();
+      closeModal();
+      showToast('Game created!');
+      renderView();
+    }
+
+    function openEditGameModal(gameId) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Edit Game • vs ${g.opponent}</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="saveEditedGame(event, '${g.id}')" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent</label>
+              <input id="eg-opp" required value="${g.opponent}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent Foul Shorthand</label>
+              <input id="eg-foul" required value="${g.oppFoulLabel || 'OPPfoul'}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Date</label>
+                <input id="eg-date" type="date" required value="${g.date}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Location</label>
+                <select id="eg-ha" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <option value="Home" ${g.homeAway === 'Home' ? 'selected' : ''}>Home</option>
+                  <option value="Away" ${g.homeAway === 'Away' ? 'selected' : ''}>Away</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Opponent Score</label>
+                <input id="eg-opp-score" type="number" min="0" value="${Number(g.oppScore) || 0}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Status</label>
+                <select id="eg-status" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <option value="In progress" ${g.status === 'In progress' ? 'selected' : ''}>In progress</option>
+                  <option value="Completed" ${g.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Save Game Changes</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function saveEditedGame(e, gameId) {
+      e.preventDefault();
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const oppScoreVal = Number(document.getElementById('eg-opp-score').value);
+      g.opponent = document.getElementById('eg-opp').value.trim() || g.opponent;
+      g.oppFoulLabel = document.getElementById('eg-foul').value.trim() || 'OPPfoul';
+      g.date = document.getElementById('eg-date').value || g.date;
+      g.homeAway = document.getElementById('eg-ha').value;
+      g.oppScore = isNaN(oppScoreVal) ? 0 : oppScoreVal;
+      g.status = document.getElementById('eg-status').value;
+      if (g.status === 'In progress' && g.quarter === 'Final') {
+        g.quarter = 'Q4';
+      } else if (g.status === 'Completed') {
+        g.quarter = 'Final';
+      }
+      saveState();
+      closeModal();
+      showToast('Game updated!');
+      renderView();
+    }
+    function addDraftEvent(type, made) {
+      if (type === 'pt') {
+        draftPaintTouch = true;
+        draftPaintPlayer = selectedJersey;
+      }
+      draftEvents.push({ id: 'ev_' + Date.now() + Math.random(), type, jersey: selectedJersey, made, note: '' });
+      renderView();
+    }
+    function removeDraftEvent(idx) {
+      draftEvents.splice(idx, 1);
+      renderView();
+    }
+    function finishPossession() {
+      if (!draftEvents.length && !draftPaintTouch) {
+        showToast('Log at least one event or PT first');
+        return;
+      }
+      const g = state.games.find(x => x.id === activeGameId);
+      g.possessions.push({
+        number: g.possessions.length + 1,
+        paintTouch: draftPaintTouch,
+        paintTouchPlayer: draftPaintPlayer,
+        events: [...draftEvents]
+      });
+      draftEvents = [];
+      draftPaintTouch = false;
+      draftPaintPlayer = null;
+      saveState();
+      showToast(`Possession #${g.possessions.length} saved`);
+      renderView();
+    }
+
+    // QUARTER & END GAME MODAL (PROMPTS FOR OPP SCORE)
+    function openScoreQuarterModal(gameId) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const qOrder = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
+      const currIdx = qOrder.indexOf(g.quarter || 'Q1');
+      const nextQ = currIdx >= 0 && currIdx < qOrder.length - 1 ? qOrder[currIdx + 1] : 'OT';
+
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Score & Quarter (${g.quarter || 'Q1'})</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Opponent Score (${g.opponent})</label>
+            <input id="sq-opp" type="number" min="0" value="${g.oppScore || 0}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-lg font-extrabold text-white text-center">
+            <p class="text-[11px] text-slate-400 mt-1 text-center">Enter opponent score before ending the quarter or game.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="updateGameQuarter('${g.id}', '${g.quarter || 'Q1'}', false)" class="btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Save Score Only</button>
+            ${g.status !== 'Completed' ? `
+              <button onclick="updateGameQuarter('${g.id}', '${nextQ}', false)" class="btn-touch bg-navy text-accent text-xs font-bold rounded-xl">End ${g.quarter || 'Q1'} → Start ${nextQ}</button>
+              <button onclick="updateGameQuarter('${g.id}', 'Final', true)" class="btn-touch bg-emerald-800 text-white text-xs font-bold rounded-xl">End Game (Final)</button>
+            ` : `
+              <button onclick="reopenGame('${g.id}')" class="btn-touch bg-amber-800 text-white text-xs font-bold rounded-xl">Reopen Game</button>
+            `}
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function updateGameQuarter(gameId, nextQ, complete) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      const val = Number(document.getElementById('sq-opp').value);
+      g.oppScore = isNaN(val) ? 0 : val;
+      g.quarter = nextQ;
+      g.status = complete ? 'Completed' : 'In progress';
+      saveState();
+      closeModal();
+      if (complete) {
+        showToast('Game ended!');
+        openGameReport(g.id);
+      } else {
+        showToast(`Updated to ${nextQ}`);
+        renderView();
+      }
+    }
+
+    function reopenGame(gameId) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      g.status = 'In progress';
+      g.quarter = 'Q4';
+      saveState();
+      closeModal();
+      renderView();
+    }
+
+    // HUDL REVIEW
+    function openReview(gameId) {
+      if (!isManager()) return;
+      activeGameId = gameId;
+      reviewPlayerJersey = null;
+      navigate('review', gameId);
+    }
+
+    function renderReview() {
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return renderGames();
+      const roster = state.players.filter(p => p.team === g.team);
+      const revList = g.reviewedPlayers || [];
+      const foulLabel = g.oppFoulLabel || 'OPPfoul';
+
+      if (!reviewPlayerJersey) {
+        return `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold">Hudl Review • vs ${g.opponent}</h2>
+              <p class="text-xs text-slate-400">${revList.length} / ${roster.length} players reviewed</p>
+            </div>
+            <button onclick="navigate('games')" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">Back</button>
+          </div>
+          <div class="space-y-2">
+            ${roster.map(p => {
+              const done = revList.includes(p.jersey);
+              return `
+                <button onclick="selectReviewPlayer('${p.jersey}')" class="w-full card rounded-xl p-3.5 flex items-center justify-between text-left">
+                  <div>
+                    <span class="text-accent font-extrabold mr-2">#${p.jersey}</span>
+                    <span class="font-bold text-sm">${p.name}</span>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${done ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${done ? 'Reviewed ✓' : 'Review →'}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      const involved = (g.possessions || []).filter(p => p.paintTouchPlayer === reviewPlayerJersey || (p.events || []).some(e => e.jersey === reviewPlayerJersey));
+      const isDone = revList.includes(reviewPlayerJersey);
+
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">Reviewing #${reviewPlayerJersey}</h2>
+          <button onclick="reviewPlayerJersey=null; renderView();" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">All Players</button>
+        </div>
+        <button onclick="togglePlayerReviewed('${g.id}', '${reviewPlayerJersey}')" class="w-full btn-touch rounded-xl font-bold text-xs ${isDone ? 'bg-emerald-900 text-emerald-200 border border-emerald-600' : 'bg-navy text-white'}">
+          ${isDone ? 'Marked as Reviewed ✓ (Tap to undo)' : 'Mark #' + reviewPlayerJersey + ' as Reviewed'}
+        </button>
+        <div class="space-y-2">
+          ${involved.length ? involved.map(p => `
+            <div class="card rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-extrabold text-accent">P${p.number}</span>
+                <span class="text-[10px] font-bold ${p.paintTouch ? 'text-emerald-400' : 'text-slate-500'}">PT: ${p.paintTouch ? '✓' : 'X'}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${p.events.map(ev => `<span class="px-2 py-0.5 bg-[#0B0F19] border border-slate-800 rounded text-xs"><b class="text-accent">#${ev.jersey}</b> ${formatEventBadge(ev, foulLabel)}</span>`).join('')}
+              </div>
+            </div>
+          `).join('') : `<div class="card rounded-xl p-4 text-center text-xs text-slate-400">No possessions recorded for #${reviewPlayerJersey}.</div>`}
+        </div>
+      `;
+    }
+
+    function selectReviewPlayer(j) { reviewPlayerJersey = j; renderView(); }
+    function togglePlayerReviewed(gameId, j) {
+      const g = state.games.find(x => x.id === gameId);
+      if (!g.reviewedPlayers) g.reviewedPlayers = [];
+      if (g.reviewedPlayers.includes(j)) g.reviewedPlayers = g.reviewedPlayers.filter(x => x !== j);
+      else g.reviewedPlayers.push(j);
+      saveState();
+      renderView();
+    }
+
+    // GAME REPORT & FULL POSSESSION LOG (READ-ONLY FOR PLAYERS)
+    function openGameReport(gameId) {
+      navigate('gameReport', gameId);
+    }
+
+    function renderGameReport() {
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return renderGames();
+      const { byJersey, team } = calcGameStats(g);
+      const foulLabel = g.oppFoulLabel || 'OPPfoul';
+      const rows = Object.values(byJersey).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+
+      return `
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold">vs ${g.opponent}</h2>
+            <p class="text-xs text-slate-400">${g.date} • ${g.status} • ${g.quarter || 'Q1'}</p>
+          </div>
+          <button onclick="navigate('games')" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">Back</button>
+        </div>
+
+        <div class="card rounded-2xl p-4 text-center bg-gradient-to-br from-[#17365D]/60 to-[#141925]">
+          <div class="text-3xl font-extrabold">${team.pts} <span class="text-slate-500 text-lg">-</span> ${g.oppScore || 0}</div>
+          <div class="text-[11px] text-slate-300 mt-1">2PT: ${team.m2}/${team.a2} (${pct(team.m2, team.a2)}) • 3PT: ${team.m3}/${team.a3} (${pct(team.m3, team.a3)}) • FT: ${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</div>
+          <div class="text-[11px] text-accent mt-1">Paint Touches: ${team.pt} • Pts off Paint: ${team.ptPts}</div>
+        </div>
+
+        <div class="card rounded-2xl p-4 overflow-x-auto">
+          <h3 class="text-sm font-bold mb-2">Box Score</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-1.5">#</th><th>PTS</th><th>2PT</th><th>3PT</th><th>FT</th><th>PT</th><th>PT PTS</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr class="border-b border-slate-800/50">
+                  <td class="py-2 font-bold text-accent">#${r.jersey}</td>
+                  <td class="font-extrabold">${r.pts}</td>
+                  <td>${r.m2}/${r.a2}</td>
+                  <td>${r.m3}/${r.a3}</td>
+                  <td>${r.ftm}/${r.fta}</td>
+                  <td>${r.pt}</td>
+                  <td>${r.ptPts}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card rounded-2xl p-4 space-y-2">
+          <h3 class="text-sm font-bold">Full Game Possession Log</h3>
+          ${(g.possessions || []).length ? g.possessions.map(p => `
+            <div class="bg-[#0B0F19] rounded-xl p-3 border border-slate-800">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold text-accent">P${p.number}</span>
+                <span class="text-[10px] font-bold ${p.paintTouch ? 'text-emerald-400' : 'text-slate-500'}">PT: ${p.paintTouch ? '✓' : 'X'}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${p.events.map(ev => `<span class="px-2 py-0.5 bg-[#141925] border border-slate-800 rounded text-xs"><b class="text-accent">#${ev.jersey}</b> ${formatEventBadge(ev, foulLabel)}</span>`).join('')}
+              </div>
+            </div>
+          `).join('') : `<p class="text-xs text-slate-500">No possessions logged yet.</p>`}
+        </div>
+      `;
+    }
+
+    // ROSTER
+    function renderRoster() {
+      const roster = state.players.filter(p => p.team === state.activeTeam).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">${state.activeTeam} Roster</h2>
+          ${isManager() ? `<button onclick="openAddPlayerModal()" class="px-3.5 py-2 bg-navy text-accent text-xs font-bold rounded-xl">+ Add Player</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${roster.map(p => `
+            <div class="card rounded-xl p-3.5 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-navy text-accent font-extrabold flex items-center justify-center">#${p.jersey}</div>
+                <div>
+                  <div class="font-bold text-sm">${p.name}</div>
+                  <div class="text-[11px] text-slate-400">${p.team} • ${p.active ? 'Active' : 'Inactive'}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openAddPlayerModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Add Player (${state.activeTeam})</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="addPlayer(event)" class="space-y-3">
+            <input id="ap-name" required placeholder="Player Name" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <input id="ap-jersey" required placeholder="Jersey #" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Save Player</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function addPlayer(e) {
+      e.preventDefault();
+      state.players.push({
+        id: 'p_' + Date.now(),
+        name: document.getElementById('ap-name').value.trim(),
+        jersey: document.getElementById('ap-jersey').value.trim(),
+        team: state.activeTeam,
+        active: true
+      });
+      saveState();
+      closeModal();
+      renderView();
+    }
+
+    // PLAYER STATS & SEASON STATS
+    function getSeasonAggregate() {
+      const teamGames = state.games.filter(g => g.team === state.activeTeam);
+      const agg = {};
+      const team = { pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, ptPts: 0 };
+      teamGames.forEach(g => {
+        const res = calcGameStats(g);
+        Object.keys(team).forEach(k => team[k] += res.team[k]);
+        Object.values(res.byJersey).forEach(r => {
+          if (!agg[r.jersey]) agg[r.jersey] = { jersey: r.jersey, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, ptPts: 0 };
+          ['pts', 'm2', 'a2', 'm3', 'a3', 'ftm', 'fta', 'pt', 'ptPts'].forEach(k => agg[r.jersey][k] += r[k]);
+        });
+      });
+      return { agg, team, games: teamGames };
+    }
+
+    function renderPlayerStats() {
+      const { agg, team } = getSeasonAggregate();
+      const rows = Object.values(agg).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+
+      const modeToggle = `
+        <div class="flex bg-[#141925] rounded-xl p-1 border border-slate-800">
+          <button onclick="setPlayerStatsMode('oneByOne')" class="flex-1 py-2 text-xs font-bold rounded-lg transition ${playerStatsMode === 'oneByOne' ? 'bg-navy text-accent' : 'text-slate-400'}">One-by-One</button>
+          <button onclick="setPlayerStatsMode('chart')" class="flex-1 py-2 text-xs font-bold rounded-lg transition ${playerStatsMode === 'chart' ? 'bg-navy text-accent' : 'text-slate-400'}">Full Chart</button>
+        </div>
+      `;
+
+      if (!rows.length) {
+        return `
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2>
+          </div>
+          ${modeToggle}
+          <div class="card rounded-xl p-6 text-center text-xs text-slate-400">No player stats recorded yet for ${state.activeTeam}.</div>
+        `;
+      }
+
+      if (playerStatsMode === 'oneByOne') {
+        if (!rows.some(r => r.jersey === selectedStatJersey)) {
+          selectedStatJersey = rows[0].jersey;
+        }
+        const idx = rows.findIndex(r => r.jersey === selectedStatJersey);
+        const r = rows[idx];
+        const pl = state.players.find(p => p.team === state.activeTeam && p.jersey === r.jersey);
+        const prevJersey = rows[(idx - 1 + rows.length) % rows.length].jersey;
+        const nextJersey = rows[(idx + 1) % rows.length].jersey;
+
+        return `
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2>
+            <span class="text-[11px] text-slate-400">${idx + 1} of ${rows.length} (#${r.jersey})</span>
+          </div>
+          ${modeToggle}
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${rows.map(item => `
+              <button onclick="selectStatPlayer('${item.jersey}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition ${item.jersey === r.jersey ? 'bg-accent text-[#0B0F19] border-accent' : 'bg-[#141925] text-slate-300 border-slate-800'}">
+                #${item.jersey}
+              </button>
+            `).join('')}
+          </div>
+          <div class="card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-navy text-accent text-xs font-extrabold">#${r.jersey}</span>
+                <span class="font-bold text-sm text-white">${pl ? pl.name : 'Player #' + r.jersey}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-xl font-extrabold text-accent">${r.pts}</span>
+                <span class="text-[10px] font-semibold text-slate-400 ml-1">PTS</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800">
+                <div class="text-xs font-bold text-white">${r.m2}/${r.a2} <span class="text-slate-400 font-normal">(${pct(r.m2, r.a2)})</span></div>
+                <div class="text-[10px] text-slate-400 mt-0.5">2PT</div>
+              </div>
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800">
+                <div class="text-xs font-bold text-white">${r.m3}/${r.a3} <span class="text-slate-400 font-normal">(${pct(r.m3, r.a3)})</span></div>
+                <div class="text-[10px] text-slate-400 mt-0.5">3PT</div>
+              </div>
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800">
+                <div class="text-xs font-bold text-white">${r.ftm}/${r.fta} <span class="text-slate-400 font-normal">(${pct(r.ftm, r.fta)})</span></div>
+                <div class="text-[10px] text-slate-400 mt-0.5">FT</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
+              <span class="text-slate-400">Paint Touches: <b class="text-white">${r.pt}</b></span>
+              <span class="text-slate-400">Pts off Paint: <b class="text-accent">${r.ptPts}</b></span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="selectStatPlayer('${prevJersey}')" class="flex-1 btn-touch bg-[#141925] border border-slate-700 rounded-xl text-xs font-bold">← #${prevJersey}</button>
+            <button onclick="selectStatPlayer('${nextJersey}')" class="flex-1 btn-touch bg-navy text-accent rounded-xl text-xs font-bold">#${nextJersey} →</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2>
+          <span class="text-[11px] text-slate-400">Jersey Order</span>
+        </div>
+        ${modeToggle}
+        <div class="card rounded-2xl p-3 overflow-x-auto">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 pr-3">#</th>
+                <th class="py-2 pr-3">Player</th>
+                <th class="py-2 pr-3">PTS</th>
+                <th class="py-2 pr-3">2PT</th>
+                <th class="py-2 pr-3">3PT</th>
+                <th class="py-2 pr-3">FT</th>
+                <th class="py-2 pr-3">PT</th>
+                <th class="py-2">PT PTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => {
+                const pl = state.players.find(p => p.team === state.activeTeam && p.jersey === r.jersey);
+                return `
+                  <tr class="border-b border-slate-800/50">
+                    <td class="py-2 pr-3 font-extrabold text-accent">#${r.jersey}</td>
+                    <td class="py-2 pr-3 font-semibold">${pl ? pl.name : 'Player #' + r.jersey}</td>
+                    <td class="py-2 pr-3 font-extrabold">${r.pts}</td>
+                    <td class="py-2 pr-3">${r.m2}/${r.a2} (${pct(r.m2, r.a2)})</td>
+                    <td class="py-2 pr-3">${r.m3}/${r.a3} (${pct(r.m3, r.a3)})</td>
+                    <td class="py-2 pr-3">${r.ftm}/${r.fta} (${pct(r.ftm, r.fta)})</td>
+                    <td class="py-2 pr-3">${r.pt}</td>
+                    <td class="py-2 font-bold text-accent">${r.ptPts}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="bg-[#17365D]/40 font-extrabold text-white border-t-2 border-navy">
+                <td class="py-2.5 pr-3 text-accent" colspan="2">TOTALS</td>
+                <td class="py-2.5 pr-3 text-accent">${team.pts}</td>
+                <td class="py-2.5 pr-3">${team.m2}/${team.a2} (${pct(team.m2, team.a2)})</td>
+                <td class="py-2.5 pr-3">${team.m3}/${team.a3} (${pct(team.m3, team.a3)})</td>
+                <td class="py-2.5 pr-3">${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</td>
+                <td class="py-2.5 pr-3">${team.pt}</td>
+                <td class="py-2.5 text-accent">${team.ptPts}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    function setPlayerStatsMode(mode) {
+      playerStatsMode = mode;
+      renderView();
+    }
+
+    function selectStatPlayer(jersey) {
+      selectedStatJersey = jersey;
+      renderView();
+    }
+
+    function renderSeasonStats() {
+      const { team, games } = getSeasonAggregate();
+      return `
+        <h2 class="text-lg font-extrabold">${state.activeTeam} Season Totals</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="card rounded-xl p-4"><div class="text-2xl font-extrabold text-accent">${team.pts}</div><div class="text-xs text-slate-400">Total Points</div></div>
+          <div class="card rounded-xl p-4"><div class="text-2xl font-extrabold">${games.length}</div><div class="text-xs text-slate-400">Total Games</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.m2}/${team.a2} (${pct(team.m2, team.a2)})</div><div class="text-xs text-slate-400">2-Point Shooting</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.m3}/${team.a3} (${pct(team.m3, team.a3)})</div><div class="text-xs text-slate-400">3-Point Shooting</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</div><div class="text-xs text-slate-400">Free Throws</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold text-accent">${team.pt} / ${team.ptPts}</div><div class="text-xs text-slate-400">PT / Pts off PT</div></div>
+        </div>
+      `;
+    }
+
+    // ACCOUNTS MODAL
+    function openAccountsModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Team Accounts</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto">
+            ${(state.accounts || []).map(a => `
+              <div class="bg-[#0B0F19] rounded-lg px-3 py-2 flex items-center justify-between text-xs border border-slate-800">
+                <div><span class="font-bold text-white">${a.displayName}</span> <span class="text-slate-400">(${a.username})</span></div>
+                <span class="text-accent font-semibold uppercase text-[10px]">${a.role}</span>
+              </div>
+            `).join('')}
+          </div>
+          <form onsubmit="addAccount(event)" class="space-y-2.5 pt-2 border-t border-slate-800">
+            <input id="ac-name" required placeholder="First Name (e.g. Parker)" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+            <input id="ac-user" required placeholder="Username / Jersey (e.g. #3)" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+            <input id="ac-pass" type="password" required placeholder="Password" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+            <select id="ac-role" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="player">Player (Read-Only)</option>
+              <option value="manager">Manager (Full Access)</option>
+            </select>
+            <button type="submit" class="w-full btn-touch bg-navy text-white text-xs font-bold rounded-xl">Add Account</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    async function addAccount(e) {
+      e.preventDefault();
+      const name = document.getElementById('ac-name').value.trim();
+      const username = document.getElementById('ac-user').value.trim();
+      const pass = document.getElementById('ac-pass').value;
+      const role = document.getElementById('ac-role').value;
+      const jerseyMatch = username.replace('#', '');
+      const hash = await hashPassword(pass);
+      state.accounts.push({
+        id: 'acc_' + Date.now(),
+        username,
+        displayName: name,
+        role,
+        jersey: role === 'player' ? jerseyMatch : null,
+        passwordHash: hash
+      });
+      saveState();
+      openAccountsModal();
+      showToast('Account added!');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
