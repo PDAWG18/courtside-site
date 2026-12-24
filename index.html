@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>COURTSIDE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: #FFFFFF; -webkit-tap-highlight-color: transparent; }
+    .bg-navy { background-color: #17365D; }
+    .text-accent { color: #8ECBFF; }
+    .bg-accent { background-color: #8ECBFF; }
+    .border-navy { border-color: #1E3A5F; }
+    .card { background-color: #141925; border: 1px solid #1E293B; }
+    .btn-touch { min-height: 44px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      header, nav, #toast, #modal-root, .no-print { display: none !important; }
+      #app-shell { max-width: 100% !important; padding-bottom: 0 !important; margin: 0 !important; }
+      main { padding: 0 !important; }
+      .card { background: #FFFFFF !important; color: #000000 !important; border: 1px solid #CBD5E1 !important; box-shadow: none !important; }
+      .text-accent, .text-white, .text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500 { color: #0F172A !important; }
+      .bg-\[\#0B0F19\], .bg-\[\#141925\], .bg-navy, .bg-gradient-to-br { background: #FFFFFF !important; }
+      .print-break { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- AUTH / SIGN-IN SCREEN -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-[#0B0F19] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm card rounded-2xl p-6 shadow-2xl border border-navy">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-navy text-accent text-2xl font-extrabold mb-3 shadow-lg">C</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">COURTSIDE</h1>
+        <p class="text-xs text-slate-400 mt-1">Private Basketball Statistics HQ</p>
+      </div>
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Username / Jersey #</label>
+          <input id="login-username" type="text" required placeholder="Enter username or #jersey"
+            class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#8ECBFF]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter password"
+            class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#8ECBFF]">
+        </div>
+        <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-950/50 border border-rose-800 rounded-lg p-2.5 text-center"></div>
+        <button type="submit" class="w-full btn-touch bg-navy hover:bg-[#1f4678] text-white font-bold rounded-xl py-3 transition">
+          Sign In
+        </button>
+        <button type="button" onclick="resetAppStorage()" class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-accent transition">
+          Reset Saved Data & Reload Logins
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto pb-20">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-[#0B0F19]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-navy flex items-center justify-center text-accent font-extrabold text-sm">C</div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-wide leading-none">COURTSIDE</h1>
+          <span id="header-team-badge" class="text-[10px] font-semibold text-accent uppercase tracking-wider">VARSITY</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex bg-[#141925] rounded-lg p-0.5 border border-slate-800">
+          <button onclick="switchTeam('Varsity')" id="team-btn-Varsity" class="px-2.5 py-1 text-xs font-bold rounded-md transition">V</button>
+          <button onclick="switchTeam('JV')" id="team-btn-JV" class="px-2.5 py-1 text-xs font-bold rounded-md transition">JV</button>
+        </div>
+        <button onclick="handleLogout()" title="Sign Out" class="px-2.5 py-1.5 text-xs font-semibold text-slate-300 bg-[#141925] border border-slate-800 rounded-lg hover:text-white">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT VIEWS -->
+    <main id="main-content" class="flex-1 p-4 space-y-4">
+      <!-- Dynamic views rendered here -->
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#0E131F]/95 backdrop-blur border-t border-slate-800">
+      <div class="max-w-2xl mx-auto grid grid-cols-5">
+        <button onclick="navigate('home')" data-nav="home" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏠</span><span>Home</span>
+        </button>
+        <button onclick="navigate('games')" data-nav="games" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏀</span><span>Games</span>
+        </button>
+        <button onclick="navigate('roster')" data-nav="roster" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">👥</span><span>Roster</span>
+        </button>
+        <button onclick="navigate('playerStats')" data-nav="playerStats" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">📊</span><span>Players</span>
+        </button>
+        <button onclick="navigate('seasonStats')" data-nav="seasonStats" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold">
+          <span class="text-base">🏆</span><span>Season</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-navy border border-[#8ECBFF]/40 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl"></div>
+
+  <script>
+    const STORAGE_KEY = 'courtside_v11_data';
+    const SESSION_KEY = 'courtside_v11_session';
+
+    function normalizePasswordInput(str) {
+      return String(str || '').trim();
+    }
+
+    // SHA-256 helper with safe fallback
+    async function hashPassword(str) {
+      const clean = normalizePasswordInput(str);
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      return btoa(unescape(encodeURIComponent(clean)));
+    }
+
+    async function getDefaultState() {
+      const mgrPass = 'BESTmanagerOAT18!';
+      const mgrHash = await hashPassword(mgrPass);
+
+      const defaultRoster = [
+        { jersey: '1', name: 'Joe Metoyer' },
+        { jersey: '2', name: 'Kayden Williams' },
+        { jersey: '3', name: 'Jake Woodard' },
+        { jersey: '4', name: 'JT Taylor' },
+        { jersey: '5', name: 'Carson Ward' },
+        { jersey: '10', name: 'Wesley Black' },
+        { jersey: '11', name: 'Jon Ryan Thompson' },
+        { jersey: '14', name: 'William McElhatten' },
+        { jersey: '22', name: 'Jacques Braud' },
+        { jersey: '23', name: 'Chase Horton' },
+        { jersey: '25', name: 'Thomas Moore' },
+        { jersey: '30', name: 'TK Singletary' },
+        { jersey: '55', name: 'Ty Walsworth' }
+      ];
+
+      const schedule = [
+        { date: '2026-11-23', opponent: 'NC Tournament - Lakeview', homeAway: 'Away', oppFoulLabel: 'LKVfoul' },
+        { date: '2026-11-24', opponent: 'NC Tournament - Natchitoches Central', homeAway: 'Away', oppFoulLabel: 'NCfoul' },
+        { date: '2026-12-01', opponent: 'Quitman', homeAway: 'Away', oppFoulLabel: 'QMfoul' },
+        { date: '2026-12-08', opponent: 'North Caddo', homeAway: 'Away', oppFoulLabel: 'NCfoul' },
+        { date: '2026-12-11', opponent: 'Mansfield', homeAway: 'Home', oppFoulLabel: 'MFfoul' },
+        { date: '2026-12-15', opponent: 'Woodlawn', homeAway: 'Away', oppFoulLabel: 'WLfoul' },
+        { date: '2026-12-16', opponent: 'Minden Tournament - Gibsland-Coleman', homeAway: 'Away', oppFoulLabel: 'GCfoul' },
+        { date: '2026-12-17', opponent: 'Minden Tournament - Haughton', homeAway: 'Away', oppFoulLabel: 'HTfoul' },
+        { date: '2026-12-18', opponent: 'Minden Tournament - Minden', homeAway: 'Away', oppFoulLabel: 'MINfoul' },
+        { date: '2027-01-05', opponent: 'Minden', homeAway: 'Home', oppFoulLabel: 'MINfoul' },
+        { date: '2027-01-06', opponent: 'Bossier Tournament - TBD', homeAway: 'Away', oppFoulLabel: 'OPPfoul' },
+        { date: '2027-01-07', opponent: 'Benton', homeAway: 'Home', oppFoulLabel: 'BENfoul' },
+        { date: '2027-01-07', opponent: 'Bossier Tournament - TBD', homeAway: 'Away', oppFoulLabel: 'OPPfoul' },
+        { date: '2027-01-08', opponent: 'Bossier Tournament - TBD', homeAway: 'Away', oppFoulLabel: 'OPPfoul' },
+        { date: '2027-01-09', opponent: 'Bossier Tournament - TBD', homeAway: 'Away', oppFoulLabel: 'OPPfoul' },
+        { date: '2027-01-12', opponent: 'Byrd', homeAway: 'Away', oppFoulLabel: 'BYRfoul' },
+        { date: '2027-01-15', opponent: 'Green Oaks', homeAway: 'Away', oppFoulLabel: 'GOfoul' },
+        { date: '2027-01-16', opponent: 'Northwood', homeAway: 'Away', oppFoulLabel: 'NWfoul' },
+        { date: '2027-01-20', opponent: 'Byrd (Moved From 12.03.26)', homeAway: 'Home', oppFoulLabel: 'BYRfoul' },
+        { date: '2027-01-22', opponent: 'Southwood', homeAway: 'Home', oppFoulLabel: 'SWfoul' },
+        { date: '2027-01-26', opponent: 'Minden', homeAway: 'Away', oppFoulLabel: 'MINfoul' },
+        { date: '2027-01-29', opponent: 'Sterlington', homeAway: 'Home', oppFoulLabel: 'STfoul' },
+        { date: '2027-02-02', opponent: 'Carroll', homeAway: 'Away', oppFoulLabel: 'CARfoul' },
+        { date: '2027-02-05', opponent: 'North Webster', homeAway: 'Home', oppFoulLabel: 'NWfoul' },
+        { date: '2027-02-08', opponent: 'Magnolia', homeAway: 'Home', oppFoulLabel: 'MAGfoul' },
+        { date: '2027-02-09', opponent: 'Airline', homeAway: 'Away', oppFoulLabel: 'AIRfoul' },
+        { date: '2027-02-12', opponent: 'Bastrop', homeAway: 'Away', oppFoulLabel: 'BASfoul' },
+        { date: '2027-02-16', opponent: 'Red River', homeAway: 'Home', oppFoulLabel: 'RRfoul' },
+        { date: '2027-02-20', opponent: 'Captain Shreve', homeAway: 'Home', oppFoulLabel: 'CSfoul' }
+      ];
+
+      return {
+        season: '2026-27 Season',
+        activeTeam: 'Varsity',
+        accounts: [
+          { id: 'acc_mgr', username: 'ManagerParkerS26-27', displayName: 'Parker', role: 'manager', jersey: null, passwordHash: mgrHash, password: mgrPass }
+        ],
+        players: defaultRoster.map((p, idx) => ({
+          id: 'p_v_' + idx,
+          jersey: p.jersey,
+          name: p.name,
+          team: 'Varsity',
+          active: true
+        })),
+        games: schedule.map((g, idx) => ({
+          id: 'g_sched_' + (idx + 1),
+          date: g.date,
+          opponent: g.opponent,
+          oppFoulLabel: g.oppFoulLabel,
+          team: 'Varsity',
+          homeAway: g.homeAway,
+          status: 'Upcoming',
+          quarter: 'Q1',
+          oppScore: 0,
+          location: '',
+          notes: '',
+          reviewedPlayers: [],
+          possessions: []
+        }))
+      };
+    }
+
+    let state = null;
+    let currentUser = null;
+    let currentView = 'home';
+    let activeGameId = null;
+    let reviewPlayerJersey = null;
+    let playerStatsMode = 'oneByOne';
+    let selectedStatJersey = null;
+
+    // Draft possession state for live tracker
+    let draftEvents = [];
+    let draftPaintTouch = false;
+    let selectedJersey = null;
+    let editingPossNumber = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function getCurrentUser() { return currentUser; }
+    function isManager() { return currentUser && currentUser.role === 'manager'; }
+
+    async function init() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { state = JSON.parse(raw); } catch (e) { state = await getDefaultState(); }
+      } else {
+        state = await getDefaultState();
+        saveState();
+      }
+
+      const sess = localStorage.getItem(SESSION_KEY);
+      if (sess) {
+        try { currentUser = JSON.parse(sess); } catch (e) { currentUser = null; }
+      }
+
+      if (currentUser) {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        updateTeamSwitcherUI();
+        navigate('home');
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      try {
+        const rawUser = document.getElementById('login-username').value.trim().toLowerCase();
+        const rawPass = normalizePasswordInput(document.getElementById('login-password').value);
+        const hash = await hashPassword(rawPass);
+
+        const found = (state.accounts || []).find(a => {
+          const u = String(a.username || '').trim().toLowerCase();
+          const matchUser = (u === rawUser) || (a.jersey && rawUser === String(a.jersey).toLowerCase()) || (a.jersey && rawUser === '#' + String(a.jersey).toLowerCase());
+          const passMatches = a.passwordHash === hash || (typeof a.password === 'string' && a.password.trim() === rawPass);
+          return matchUser && passMatches;
+        });
+
+        if (!found) {
+          errEl.textContent = 'Invalid username/jersey or password.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        currentUser = {
+          id: found.id,
+          username: found.username,
+          displayName: found.displayName || found.username,
+          role: found.role,
+          jersey: found.jersey
+        };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        updateTeamSwitcherUI();
+        navigate('home');
+      } catch (err) {
+        errEl.textContent = 'Sign-in error: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    async function resetAppStorage() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      state = await getDefaultState();
+      saveState();
+      document.getElementById('login-error').classList.add('hidden');
+      showToast('Data reset & reloaded!');
+    }
+
+    function switchTeam(team) {
+      state.activeTeam = team;
+      saveState();
+      updateTeamSwitcherUI();
+      renderView();
+    }
+
+    function updateTeamSwitcherUI() {
+      document.getElementById('header-team-badge').textContent = state.activeTeam.toUpperCase();
+      const vBtn = document.getElementById('team-btn-Varsity');
+      const jBtn = document.getElementById('team-btn-JV');
+      if (state.activeTeam === 'Varsity') {
+        vBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-navy text-accent';
+        jBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-400';
+      } else {
+        jBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-navy text-accent';
+        vBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-400';
+      }
+    }
+
+    function navigate(view, gameId = null) {
+      currentView = view;
+      if (gameId) activeGameId = gameId;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view || ((view === 'gameReport' || view === 'tracker' || view === 'review') && btn.dataset.nav === 'games');
+        btn.className = active
+          ? 'nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-bold text-accent'
+          : 'nav-btn py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-400';
+      });
+      renderView();
+      window.scrollTo(0, 0);
+    }
+
+    function renderView() {
+      const root = document.getElementById('main-content');
+      if (currentView === 'home') root.innerHTML = renderHome();
+      else if (currentView === 'games') root.innerHTML = renderGames();
+      else if (currentView === 'roster') root.innerHTML = renderRoster();
+      else if (currentView === 'playerStats') root.innerHTML = renderPlayerStats();
+      else if (currentView === 'seasonStats') root.innerHTML = renderSeasonStats();
+      else if (currentView === 'tracker') root.innerHTML = renderTracker();
+      else if (currentView === 'review') root.innerHTML = renderReview();
+      else if (currentView === 'gameReport') root.innerHTML = renderGameReport();
+    }
+
+    // STATS ENGINE (no PT PTS tracked, team turnovers & opponent fouls do not create a player row)
+    function calcGameStats(game) {
+      const byJersey = {};
+      const team = { pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, to: 0, foulsDrawn: 0 };
+
+      const ensure = (j) => {
+        const key = String(j || '?');
+        if (!byJersey[key]) byJersey[key] = { jersey: key, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, to: 0, foulsDrawn: 0 };
+        return byJersey[key];
+      };
+
+      (game.possessions || []).forEach(p => {
+        if (p.paintTouch) team.pt++;
+        (p.events || []).forEach(ev => {
+          if (ev.type === 'to') {
+            team.to++;
+            return;
+          }
+          if (ev.type === 'oppfoul') {
+            team.foulsDrawn++;
+            return;
+          }
+          if (ev.type === 'loyfoul') {
+            return;
+          }
+          const ps = ensure(ev.jersey);
+          if (ev.type === 'lu' || ev.type === 'mr' || ev.type === 'paintmr') {
+            ps.a2++; team.a2++;
+            if (ev.made) { ps.m2++; team.m2++; ps.pts += 2; team.pts += 2; }
+          } else if (ev.type === '3pt') {
+            ps.a3++; team.a3++;
+            if (ev.made) { ps.m3++; team.m3++; ps.pts += 3; team.pts += 3; }
+          } else if (ev.type === 'ft') {
+            ps.fta++; team.fta++;
+            if (ev.made) { ps.ftm++; team.ftm++; ps.pts += 1; team.pts += 1; }
+          }
+        });
+      });
+
+      return { byJersey, team };
+    }
+
+    function pct(m, a) {
+      if (!a) return '0%';
+      return Math.round((m / a) * 100) + '%';
+    }
+
+    function formatEventBadge(ev, oppFoulLabel) {
+      const fLabel = oppFoulLabel || 'OPPfoul';
+      if (ev.type === 'lu') return `l.u. ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === 'mr') return `m.r. ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === 'paintmr') return `paint/m.r. ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === '3pt') return `3 ${ev.made ? '✓' : 'X'}`;
+      if (ev.type === 'ft') return `${ev.made ? '●' : '○'}`;
+      if (ev.type === 'to') return `t.o.`;
+      if (ev.type === 'oppfoul') return fLabel;
+      if (ev.type === 'loyfoul') return `LoyFoul`;
+      if (ev.type === 'oreb') return `OREB`;
+      return ev.type;
+    }
+
+    function renderEventChip(ev, foulLabel) {
+      const badge = formatEventBadge(ev, foulLabel);
+      if (ev.type === 'to') {
+        return `<span class="px-2 py-0.5 bg-[#141925] border border-amber-800/60 text-amber-300 rounded text-xs font-bold">${badge}</span>`;
+      }
+      if (ev.type === 'oppfoul') {
+        return `<span class="px-2 py-0.5 bg-navy/60 border border-[#8ECBFF]/40 text-accent rounded text-xs font-bold">${badge}</span>`;
+      }
+      if (ev.type === 'loyfoul') {
+        return `<span class="px-2 py-0.5 bg-rose-950/60 border border-rose-700/70 text-rose-300 rounded text-xs font-bold">${badge}</span>`;
+      }
+      if (!ev.jersey) {
+        return `<span class="px-2 py-0.5 bg-[#141925] border border-slate-800 text-slate-200 rounded text-xs font-bold">${badge}</span>`;
+      }
+      return `<span class="px-2 py-0.5 bg-[#141925] border border-slate-800 rounded text-xs"><b class="text-accent">#${ev.jersey}</b> ${badge}</span>`;
+    }
+
+    // HOME VIEW
+    function renderHome() {
+      const user = getCurrentUser();
+      const rawName = (user && (user.displayName || user.username)) ? String(user.displayName || user.username).trim() : 'there';
+      const displayGreetingName = rawName.split(/\s+/)[0];
+
+      const teamGames = state.games.filter(g => g.team === state.activeTeam).sort((a, b) => a.date.localeCompare(b.date));
+      const completed = teamGames.filter(g => g.status === 'Completed');
+      const upcoming = teamGames.filter(g => g.status !== 'Completed');
+
+      let wins = 0, losses = 0, pf = 0, pa = 0;
+      completed.forEach(g => {
+        const s = calcGameStats(g).team.pts;
+        pf += s; pa += (Number(g.oppScore) || 0);
+        if (s > (Number(g.oppScore) || 0)) wins++; else if (s < (Number(g.oppScore) || 0)) losses++;
+      });
+
+      const nextThree = upcoming.slice(0, 3);
+      const recentCompleted = completed.slice(-3).reverse();
+
+      const renderHomeGameRow = (g) => {
+        const ourPts = calcGameStats(g).team.pts;
+        const oppPts = Number(g.oppScore) || 0;
+        const wlBadge = g.status === 'Completed'
+          ? (ourPts > oppPts ? `<span class="text-emerald-400 font-extrabold whitespace-nowrap">W, ${ourPts}-${oppPts}</span>`
+            : ourPts < oppPts ? `<span class="text-rose-400 font-extrabold whitespace-nowrap">L, ${ourPts}-${oppPts}</span>`
+            : `<span class="text-amber-300 font-extrabold whitespace-nowrap">T, ${ourPts}-${oppPts}</span>`)
+          : `<span class="text-slate-400 font-bold whitespace-nowrap">${ourPts} - ${oppPts}</span>`;
+        return `
+          <div class="card rounded-xl p-3.5 space-y-2.5">
+            <div onclick="openGameReport('${g.id}')" class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="min-w-0">
+                <div class="text-sm font-bold truncate">vs ${g.opponent}</div>
+                <div class="text-[11px] text-slate-400">${g.date} • ${g.homeAway} • ${g.status}</div>
+              </div>
+              <div class="text-right text-xs shrink-0">${wlBadge}</div>
+            </div>
+            ${isManager() ? `
+              <div class="flex gap-2">
+                ${g.status !== 'Completed' ? `<button onclick="openTracker('${g.id}')" class="flex-1 py-2 bg-navy text-accent text-[11px] font-bold rounded-lg">Track Live</button>` : ''}
+                <button onclick="openEditGameModal('${g.id}')" class="flex-1 py-2 bg-[#0B0F19] border border-slate-700 text-slate-200 text-[11px] font-bold rounded-lg">Edit Game</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      return `
+        <div class="card rounded-2xl p-5 bg-gradient-to-br from-[#17365D] to-[#111827] border border-navy">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold text-accent uppercase tracking-wider">${state.season} • ${state.activeTeam}</p>
+              <h2 id="home-greeting" class="text-2xl font-extrabold mt-1">Welcome, ${displayGreetingName}</h2>
+              <p class="text-xs text-slate-300 mt-1">${isManager() ? 'Manager Mode • Full Editing Enabled' : `Player Mode • #${user.jersey || ''} Read-Only Access`}</p>
+            </div>
+            ${isManager() ? `<button onclick="openDataToolsModal()" class="px-3 py-1.5 bg-[#0B0F19]/70 border border-slate-600 rounded-lg text-[11px] font-bold text-accent shrink-0">Data Tools</button>` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-white">${wins}-${losses}</div>
+              <div class="text-[10px] text-slate-400">Record</div>
+            </div>
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-accent">${completed.length ? (pf / completed.length).toFixed(1) : '0.0'}</div>
+              <div class="text-[10px] text-slate-400">PPG</div>
+            </div>
+            <div class="bg-[#0B0F19]/50 rounded-xl p-2.5 text-center border border-slate-700/50">
+              <div class="text-lg font-extrabold text-white">${completed.length ? (pa / completed.length).toFixed(1) : '0.0'}</div>
+              <div class="text-[10px] text-slate-400">Opp PPG</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="navigate('games')" class="card rounded-xl p-3.5 text-left hover:border-[#8ECBFF]/50 transition">
+            <div class="text-xl mb-1">🏀</div>
+            <div class="text-sm font-bold">Games</div>
+            <div class="text-[11px] text-slate-400">${teamGames.length} scheduled</div>
+          </button>
+          <button onclick="navigate('roster')" class="card rounded-xl p-3.5 text-left hover:border-[#8ECBFF]/50 transition">
+            <div class="text-xl mb-1">👥</div>
+            <div class="text-sm font-bold">Roster</div>
+            <div class="text-[11px] text-slate-400">${state.players.filter(p => p.team === state.activeTeam).length} players</div>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Upcoming Games</h3>
+          ${nextThree.length ? nextThree.map(renderHomeGameRow).join('') : `<div class="card rounded-xl p-4 text-center text-xs text-slate-400">No upcoming games scheduled.</div>`}
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Games</h3>
+          ${recentCompleted.length ? recentCompleted.map(renderHomeGameRow).join('') : `<div class="card rounded-xl p-4 text-center text-xs text-slate-400">No completed games yet.</div>`}
+        </div>
+      `;
+    }
+
+    // GAMES VIEW (chronological first → last, single-line score)
+    function renderGameCard(g) {
+      const stats = calcGameStats(g).team;
+      const badgeColor = g.status === 'Completed' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' :
+        g.status === 'In progress' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-slate-800 text-slate-300 border-slate-700';
+      return `
+        <div class="card rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="text-sm font-bold">vs ${g.opponent}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold whitespace-nowrap ${badgeColor}">${g.status}${g.quarter && g.status !== 'Completed' ? ' • ' + g.quarter : ''}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${g.date} • ${g.homeAway}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-lg font-extrabold whitespace-nowrap">${stats.pts} - ${g.oppScore || 0}</div>
+              <div class="text-[10px] text-slate-400 whitespace-nowrap">${(g.possessions || []).length} poss</div>
+            </div>
+          </div>
+          <div class="flex gap-1.5 flex-wrap">
+            ${isManager() && g.status !== 'Completed' ? `<button onclick="openTracker('${g.id}')" class="flex-1 min-w-[78px] btn-touch bg-navy hover:bg-[#1f4678] text-white text-xs font-bold rounded-lg">Track Live</button>` : ''}
+            ${isManager() ? `<button onclick="openEditGameModal('${g.id}')" class="flex-1 min-w-[74px] btn-touch bg-[#0B0F19] border border-slate-700 text-slate-200 text-xs font-bold rounded-lg">Edit Game</button>` : ''}
+            ${isManager() ? `<button onclick="confirmDeleteGame('${g.id}')" class="px-3 btn-touch bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-bold rounded-lg">Delete</button>` : ''}
+            <button onclick="openGameReport('${g.id}')" class="flex-1 min-w-[88px] btn-touch bg-[#0B0F19] border border-slate-700 text-slate-200 text-xs font-bold rounded-lg">Report & Log</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGames() {
+      const teamGames = state.games.filter(g => g.team === state.activeTeam).sort((a, b) => a.date.localeCompare(b.date));
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold">${state.activeTeam} Games</h2>
+          ${isManager() ? `
+            <div class="flex gap-1.5">
+              <button onclick="openDataToolsModal()" class="px-3 py-2 bg-[#141925] border border-slate-700 text-slate-200 text-xs font-bold rounded-xl">Bulk / Demo</button>
+              <button onclick="openNewGameModal()" class="px-3.5 py-2 bg-navy text-accent text-xs font-bold rounded-xl">+ New Game</button>
+            </div>
+          ` : ''}
+        </div>
+        <div class="space-y-3">
+          ${teamGames.length ? teamGames.map(g => renderGameCard(g)).join('') : `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">No games yet.</div>`}
+        </div>
+      `;
+    }
+
+    function openNewGameModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">New ${state.activeTeam} Game</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="createGame(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent</label>
+              <input id="ng-opp" required placeholder="e.g. Minden" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent Foul Shorthand</label>
+              <input id="ng-foul" required placeholder="e.g. MINfoul" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Date</label>
+                <input id="ng-date" type="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Location</label>
+                <select id="ng-ha" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <option value="Home">Home</option>
+                  <option value="Away">Away</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Create Game</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function createGame(e) {
+      e.preventDefault();
+      if (!isManager()) return;
+      state.games.push({
+        id: 'g_' + Date.now(),
+        date: document.getElementById('ng-date').value,
+        opponent: document.getElementById('ng-opp').value.trim(),
+        oppFoulLabel: document.getElementById('ng-foul').value.trim() || 'OPPfoul',
+        team: state.activeTeam,
+        homeAway: document.getElementById('ng-ha').value,
+        status: 'Upcoming',
+        quarter: 'Q1',
+        oppScore: 0,
+        location: '',
+        notes: '',
+        reviewedPlayers: [],
+        possessions: []
+      });
+      saveState();
+      closeModal();
+      showToast('Game created!');
+      renderView();
+    }
+
+    function openEditGameModal(gameId) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Edit Game</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="saveEditGame(event, '${g.id}')" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent</label>
+              <input id="eg-opp" required value="${g.opponent.replace(/"/g, '&quot;')}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Opponent Foul Shorthand</label>
+              <input id="eg-foul" required value="${(g.oppFoulLabel || 'OPPfoul').replace(/"/g, '&quot;')}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Date</label>
+                <input id="eg-date" type="date" required value="${g.date}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Location</label>
+                <select id="eg-ha" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <option value="Home" ${g.homeAway === 'Home' ? 'selected' : ''}>Home</option>
+                  <option value="Away" ${g.homeAway === 'Away' ? 'selected' : ''}>Away</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Save Changes</button>
+          </form>
+          <button onclick="confirmResetGame('${g.id}')" class="w-full btn-touch bg-amber-950/60 border border-amber-700 text-amber-300 text-xs font-bold rounded-xl">
+            Reset Game Back to Beginning (Q1 • 0-0)
+          </button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function saveEditGame(e, gameId) {
+      e.preventDefault();
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      g.opponent = document.getElementById('eg-opp').value.trim();
+      g.oppFoulLabel = document.getElementById('eg-foul').value.trim() || 'OPPfoul';
+      g.date = document.getElementById('eg-date').value;
+      g.homeAway = document.getElementById('eg-ha').value;
+      saveState();
+      closeModal();
+      showToast('Game updated');
+      renderView();
+    }
+
+    function confirmResetGame(gameId) {
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-extrabold">Reset Game?</h3>
+          <p class="text-xs text-slate-300">This will clear all possessions and reset <b>vs ${g.opponent}</b> back to <b>Upcoming • Q1 • 0 - 0</b>.</p>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Cancel</button>
+            <button onclick="resetGame('${g.id}')" class="flex-1 btn-touch bg-amber-700 text-white text-xs font-bold rounded-xl">Reset Game</button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function resetGame(gameId) {
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      g.possessions = [];
+      g.oppScore = 0;
+      g.quarter = 'Q1';
+      g.status = 'Upcoming';
+      g.reviewedPlayers = [];
+      saveState();
+      closeModal();
+      showToast('Game reset to beginning');
+      renderView();
+    }
+
+    function confirmDeleteGame(gameId) {
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-extrabold">Delete Game?</h3>
+          <p class="text-xs text-slate-300">Permanently delete <b>vs ${g.opponent}</b> (${g.date})?</p>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Cancel</button>
+            <button onclick="deleteGame('${g.id}')" class="flex-1 btn-touch bg-rose-700 text-white text-xs font-bold rounded-xl">Delete</button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function deleteGame(gameId) {
+      state.games = state.games.filter(g => g.id !== gameId);
+      saveState();
+      closeModal();
+      showToast('Game deleted');
+      renderView();
+    }
+
+    // LIVE TRACKER
+    function openTracker(gameId) {
+      if (!isManager()) return;
+      activeGameId = gameId;
+      draftEvents = [];
+      draftPaintTouch = false;
+      editingPossNumber = null;
+      const roster = state.players.filter(p => p.team === state.activeTeam && p.active);
+      selectedJersey = roster.length ? roster[0].jersey : '1';
+      navigate('tracker', gameId);
+    }
+
+    function renderTracker() {
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return renderGames();
+      const stats = calcGameStats(g).team;
+      const possList = g.possessions || [];
+      const displayPossNum = editingPossNumber !== null ? editingPossNumber : (possList.length + 1);
+      const roster = state.players.filter(p => p.team === g.team && p.active).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+      const foulLabel = g.oppFoulLabel || 'OPPfoul';
+      const activeLabel = selectedJersey ? `#${selectedJersey}` : 'Select #';
+      const recentPoss = [...possList].reverse();
+
+      return `
+        <div class="card rounded-2xl p-3.5 bg-[#17365D]/40 border border-navy flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs text-slate-300 truncate">vs <span class="font-bold text-white">${g.opponent}</span></div>
+            <div class="text-xl font-extrabold whitespace-nowrap">${stats.pts} <span class="text-slate-400 text-sm">-</span> ${g.oppScore || 0} <span class="ml-2 text-xs px-2 py-0.5 rounded bg-navy text-accent">${g.quarter || 'Q1'}</span></div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="openScoreQuarterModal('${g.id}')" class="px-3 py-2 bg-[#0B0F19] border border-slate-600 rounded-xl text-xs font-bold text-accent">Score / Qtr</button>
+            <button onclick="navigate('games')" class="px-3 py-2 bg-slate-800 rounded-xl text-xs font-bold">Exit</button>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-4 space-y-3 ${editingPossNumber !== null ? 'border-amber-500/70' : ''}">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold ${editingPossNumber !== null ? 'text-amber-300' : 'text-accent'}">
+              ${editingPossNumber !== null ? `Editing Possession #${displayPossNum}` : `Possession #${displayPossNum} • Active ${activeLabel}`}
+            </span>
+            <button onclick="toggleDraftPT()" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${draftPaintTouch ? 'bg-emerald-950 border-emerald-500 text-emerald-300' : 'bg-[#0B0F19] border-slate-700 text-slate-400'}">
+              PT: ${draftPaintTouch ? '✓ YES' : 'X NO'}
+            </button>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${roster.map(p => `
+              <button onclick="selectJersey('${p.jersey}')" class="min-w-[44px] h-11 rounded-xl font-extrabold text-sm border transition ${selectedJersey === p.jersey ? 'bg-accent text-[#0B0F19] border-accent' : 'bg-[#0B0F19] text-white border-slate-700'}">
+                #${p.jersey}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="addDraftEvent('lu', true)" class="btn-touch bg-emerald-900/60 border border-emerald-700 rounded-xl text-xs font-bold">${activeLabel} l.u. ✓</button>
+            <button onclick="addDraftEvent('lu', false)" class="btn-touch bg-rose-900/40 border border-rose-800 rounded-xl text-xs font-bold">${activeLabel} l.u. X</button>
+            <button onclick="addDraftEvent('to', null)" class="btn-touch bg-amber-900/40 border border-amber-700 rounded-xl text-xs font-bold">t.o.</button>
+            <button onclick="addDraftEvent('mr', true)" class="btn-touch bg-emerald-900/60 border border-emerald-700 rounded-xl text-xs font-bold">${activeLabel} m.r. ✓</button>
+            <button onclick="addDraftEvent('mr', false)" class="btn-touch bg-rose-900/40 border border-rose-800 rounded-xl text-xs font-bold">${activeLabel} m.r. X</button>
+            <button onclick="addDraftEvent('oppfoul', null)" class="btn-touch bg-navy border border-[#8ECBFF]/40 rounded-xl text-xs font-bold text-accent">${foulLabel}</button>
+            <button onclick="addDraftEvent('paintmr', true)" class="btn-touch bg-emerald-900/60 border border-emerald-700 rounded-xl text-[11px] font-bold">${activeLabel} paint/m.r. ✓</button>
+            <button onclick="addDraftEvent('paintmr', false)" class="btn-touch bg-rose-900/40 border border-rose-800 rounded-xl text-[11px] font-bold">${activeLabel} paint/m.r. X</button>
+            <button onclick="addDraftEvent('loyfoul', null)" class="btn-touch bg-rose-950/60 border border-rose-700 rounded-xl text-xs font-bold text-rose-300">LoyFoul</button>
+            <button onclick="addDraftEvent('3pt', true)" class="btn-touch bg-emerald-900/60 border border-emerald-700 rounded-xl text-xs font-bold">${activeLabel} 3 ✓</button>
+            <button onclick="addDraftEvent('3pt', false)" class="btn-touch bg-rose-900/40 border border-rose-800 rounded-xl text-xs font-bold">${activeLabel} 3 X</button>
+            <button onclick="toggleDraftPT()" class="btn-touch bg-sky-900/40 border border-sky-700 rounded-xl text-xs font-bold text-accent">PT</button>
+            <button onclick="addDraftEvent('ft', true)" class="btn-touch bg-emerald-900/60 border border-emerald-700 rounded-xl text-sm font-bold">${activeLabel} ● FT</button>
+            <button onclick="addDraftEvent('ft', false)" class="btn-touch bg-rose-900/40 border border-rose-800 rounded-xl text-sm font-bold">${activeLabel} ○ FT</button>
+          </div>
+
+          <div class="bg-[#0B0F19] rounded-xl p-3 border border-slate-800 min-h-[56px]">
+            ${draftEvents.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${draftEvents.map((ev, i) => `
+                  <span onclick="removeDraftEvent(${i})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1E293B] text-xs font-semibold cursor-pointer">
+                    ${ev.type === 'to'
+                      ? `<span class="text-amber-300 font-bold">t.o.</span>`
+                      : ev.type === 'oppfoul'
+                      ? `<span class="text-accent font-bold">${foulLabel}</span>`
+                      : ev.type === 'loyfoul'
+                      ? `<span class="text-rose-300 font-bold">LoyFoul</span>`
+                      : !ev.jersey
+                      ? `<span class="text-slate-200 font-bold">${formatEventBadge(ev, foulLabel)}</span>`
+                      : `<span class="text-accent font-bold">#${ev.jersey}</span> ${formatEventBadge(ev, foulLabel)}`} <span class="text-slate-500">×</span>
+                  </span>
+                `).join('')}
+              </div>
+            ` : `<span class="text-xs text-slate-500">Tap events above to log Possession #${displayPossNum}...</span>`}
+          </div>
+
+          <div class="flex gap-2">
+            ${editingPossNumber !== null ? `<button onclick="cancelEditPossession()" class="px-4 btn-touch bg-slate-800 text-slate-200 font-bold rounded-xl text-xs">Cancel</button>` : ''}
+            <button onclick="finishPossession()" class="flex-1 btn-touch bg-navy hover:bg-[#1f4678] text-white font-extrabold rounded-xl py-3">
+              ${editingPossNumber !== null ? `Save Changes to #${displayPossNum}` : `Finish Possession #${displayPossNum} →`}
+            </button>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Finished Possessions (Most Recent First)</h3>
+            <span class="text-[11px] text-slate-400 shrink-0">${possList.length} total</span>
+          </div>
+          ${recentPoss.length ? recentPoss.map(p => `
+            <div class="bg-[#0B0F19] rounded-xl p-3 border ${editingPossNumber === p.number ? 'border-amber-500/70' : 'border-slate-800'} space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center flex-wrap gap-1.5">
+                  <span class="text-xs font-extrabold text-accent">Possession #${p.number}</span>
+                  ${p.quarter ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-navy text-accent">${p.quarter}</span>` : ''}
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.paintTouch ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-400'}">PT: ${p.paintTouch ? '✓' : 'X'}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="startEditPossession(${p.number})" class="px-2.5 py-1 bg-[#141925] border border-slate-700 hover:border-[#8ECBFF] rounded-lg text-[11px] font-bold text-accent">Edit</button>
+                  <button onclick="confirmDeletePossession(${p.number})" class="px-2.5 py-1 bg-rose-950/60 border border-rose-800 hover:border-rose-500 rounded-lg text-[11px] font-bold text-rose-300">Delete</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(p.events || []).length ? p.events.map(ev => renderEventChip(ev, foulLabel)).join('') : `<span class="text-[11px] text-slate-500 italic">Paint Touch only</span>`}
+              </div>
+            </div>
+          `).join('') : `<p class="text-xs text-slate-500 text-center py-2">No finished possessions yet.</p>`}
+        </div>
+      `;
+    }
+
+    function selectJersey(j) { selectedJersey = j; renderView(); }
+    function toggleDraftPT() { draftPaintTouch = !draftPaintTouch; renderView(); }
+    function addDraftEvent(type, made) {
+      if (type === 'lu' || type === 'paintmr') draftPaintTouch = true;
+      draftEvents.push({
+        id: 'ev_' + Date.now() + Math.random(),
+        type,
+        jersey: (type === 'to' || type === 'oppfoul' || type === 'loyfoul') ? null : selectedJersey,
+        made
+      });
+      renderView();
+    }
+    function removeDraftEvent(idx) { draftEvents.splice(idx, 1); renderView(); }
+
+    function startEditPossession(possNumber) {
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return;
+      const p = (g.possessions || []).find(x => x.number === possNumber);
+      if (!p) return;
+      editingPossNumber = possNumber;
+      draftEvents = JSON.parse(JSON.stringify(p.events || []));
+      draftPaintTouch = Boolean(p.paintTouch);
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEditPossession() {
+      editingPossNumber = null;
+      draftEvents = [];
+      draftPaintTouch = false;
+      renderView();
+    }
+
+    function confirmDeletePossession(possNumber) {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-extrabold">Delete Possession #${possNumber}?</h3>
+          <p class="text-xs text-slate-300">This removes the possession and automatically updates the score and stats.</p>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Cancel</button>
+            <button onclick="deletePossession(${possNumber})" class="flex-1 btn-touch bg-rose-700 text-white text-xs font-bold rounded-xl">Delete</button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function deletePossession(possNumber) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return;
+      g.possessions = (g.possessions || [])
+        .filter(p => p.number !== possNumber)
+        .map((p, idx) => ({ ...p, number: idx + 1 }));
+      // Auto-revert to Upcoming if no plays remain
+      if (g.possessions.length === 0 && g.status !== 'Completed') {
+        g.status = 'Upcoming';
+        g.quarter = 'Q1';
+        g.oppScore = 0;
+      }
+      if (editingPossNumber === possNumber) {
+        editingPossNumber = null;
+        draftEvents = [];
+        draftPaintTouch = false;
+      } else if (editingPossNumber !== null && editingPossNumber > possNumber) {
+        editingPossNumber = editingPossNumber - 1;
+      }
+      saveState();
+      closeModal();
+      showToast(`Possession #${possNumber} deleted`);
+      renderView();
+    }
+
+    function finishPossession() {
+      if (!draftEvents.length && !draftPaintTouch) {
+        showToast('Log at least one event or PT first');
+        return;
+      }
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g.possessions) g.possessions = [];
+
+      if (editingPossNumber !== null) {
+        const idx = g.possessions.findIndex(x => x.number === editingPossNumber);
+        if (idx !== -1) {
+          g.possessions[idx] = {
+            number: editingPossNumber,
+            quarter: g.possessions[idx].quarter || g.quarter || 'Q1',
+            paintTouch: draftPaintTouch,
+            events: [...draftEvents]
+          };
+        }
+        showToast(`Possession #${editingPossNumber} updated`);
+        editingPossNumber = null;
+      } else {
+        g.possessions.push({
+          number: g.possessions.length + 1,
+          quarter: g.quarter || 'Q1',
+          paintTouch: draftPaintTouch,
+          events: [...draftEvents]
+        });
+        if (g.status === 'Upcoming') g.status = 'In progress';
+        showToast(`Possession #${g.possessions.length} saved`);
+      }
+
+      draftEvents = [];
+      draftPaintTouch = false;
+      saveState();
+      renderView();
+    }
+
+    // QUARTER & END GAME MODAL (includes Go Back to Previous Quarter & Reopen Game)
+    function openScoreQuarterModal(gameId) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      if (!g) return;
+      const qOrder = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
+      const currQ = g.quarter || 'Q1';
+      const currIdx = qOrder.indexOf(currQ);
+      const nextQ = currIdx >= 0 && currIdx < qOrder.length - 1 ? qOrder[currIdx + 1] : 'OT';
+      const prevQ = currIdx > 0 ? qOrder[currIdx - 1] : null;
+
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Score & Quarter (${currQ})</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Opponent Score (${g.opponent})</label>
+            <input id="sq-opp" type="number" min="0" value="${g.oppScore || 0}" class="w-full bg-[#0B0F19] border border-slate-700 rounded-xl px-4 py-3 text-lg font-extrabold text-white text-center">
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="updateGameQuarter('${g.id}', '${currQ}', false)" class="btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Save Score Only</button>
+            ${g.status !== 'Completed' ? `
+              ${prevQ ? `<button onclick="updateGameQuarter('${g.id}', '${prevQ}', false)" class="btn-touch bg-amber-950/70 border border-amber-700 text-amber-300 text-xs font-bold rounded-xl">← Back to ${prevQ}</button>` : ''}
+              <button onclick="updateGameQuarter('${g.id}', '${nextQ}', false)" class="btn-touch bg-navy text-accent text-xs font-bold rounded-xl">End ${currQ} → Start ${nextQ}</button>
+              <button onclick="updateGameQuarter('${g.id}', 'Final', true)" class="btn-touch bg-emerald-800 text-white text-xs font-bold rounded-xl">End Game (Final)</button>
+            ` : `
+              <button onclick="reopenGame('${g.id}', 'Q4')" class="btn-touch bg-amber-800 text-white text-xs font-bold rounded-xl">← Reopen Game (Back to Q4)</button>
+              <button onclick="reopenGame('${g.id}', 'OT')" class="btn-touch bg-navy text-accent text-xs font-bold rounded-xl">Reopen Game (Go to OT)</button>
+            `}
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function updateGameQuarter(gameId, nextQ, complete) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      const val = Number(document.getElementById('sq-opp').value);
+      g.oppScore = isNaN(val) ? 0 : val;
+      g.quarter = nextQ;
+      if (complete) g.status = 'Completed';
+      else g.status = (g.possessions || []).length > 0 ? 'In progress' : 'Upcoming';
+      saveState();
+      closeModal();
+      if (complete) { showToast('Game ended!'); openGameReport(g.id); }
+      else { showToast(`Updated to ${nextQ}`); renderView(); }
+    }
+
+    function reopenGame(gameId, targetQ) {
+      if (!isManager()) return;
+      const g = state.games.find(x => x.id === gameId);
+      g.status = (g.possessions || []).length > 0 ? 'In progress' : 'Upcoming';
+      g.quarter = targetQ || 'Q4';
+      saveState();
+      closeModal();
+      showToast(`Game reopened at ${g.quarter}`);
+      renderView();
+    }
+
+    // GAME REPORT & PRINTABLE STAT SHEET
+    function openGameReport(gameId) { navigate('gameReport', gameId); }
+    function printStatSheet() { window.print(); }
+
+    function renderGameReport() {
+      const g = state.games.find(x => x.id === activeGameId);
+      if (!g) return renderGames();
+      const { byJersey, team } = calcGameStats(g);
+      const foulLabel = g.oppFoulLabel || 'OPPfoul';
+      const rows = Object.values(byJersey).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+
+      return `
+        <div class="flex items-center justify-between gap-2 no-print">
+          <div>
+            <h2 class="text-lg font-extrabold">vs ${g.opponent}</h2>
+            <p class="text-xs text-slate-400">${g.date} • ${g.status} • ${g.quarter || 'Q1'}</p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="printStatSheet()" class="px-3 py-1.5 bg-navy text-accent rounded-lg text-xs font-bold">🖨️ Print</button>
+            <button onclick="navigate('games')" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">Back</button>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-4 text-center bg-gradient-to-br from-[#17365D]/60 to-[#141925] print-break">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${state.activeTeam} Official Stat Sheet • ${g.date} • ${g.homeAway}</p>
+          <h2 class="text-base font-extrabold mb-1">vs ${g.opponent} (${g.status})</h2>
+          <div class="text-3xl font-extrabold whitespace-nowrap">${team.pts} <span class="text-slate-500 text-lg">-</span> ${g.oppScore || 0}</div>
+          <div class="text-[11px] text-slate-300 mt-1">2PT: ${team.m2}/${team.a2} (${pct(team.m2, team.a2)}) • 3PT: ${team.m3}/${team.a3} (${pct(team.m3, team.a3)}) • FT: ${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</div>
+          <div class="text-[11px] text-accent mt-1">Paint Touches: ${team.pt} • Team Turnovers: ${team.to} • Possessions: ${(g.possessions || []).length}</div>
+        </div>
+
+        ${isManager() && g.status === 'Completed' ? `
+          <button onclick="openScoreQuarterModal('${g.id}')" class="no-print w-full btn-touch bg-amber-950/70 border border-amber-700 text-amber-300 text-xs font-bold rounded-xl">
+            ← Accidentally Ended Game? Reopen / Go Back
+          </button>
+        ` : ''}
+
+        <div class="card rounded-2xl p-4 overflow-x-auto print-break">
+          <h3 class="text-sm font-bold mb-2">Box Score</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-1.5">#</th><th>Player</th><th>PTS</th><th>2PT</th><th>3PT</th><th>FT</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => {
+                const pl = state.players.find(p => p.team === g.team && p.jersey === r.jersey);
+                return `
+                  <tr class="border-b border-slate-800/50">
+                    <td class="py-2 font-bold text-accent">#${r.jersey}</td>
+                    <td class="py-2">${pl ? pl.name : 'Player #' + r.jersey}</td>
+                    <td class="font-extrabold">${r.pts}</td>
+                    <td>${r.m2}/${r.a2} (${pct(r.m2, r.a2)})</td>
+                    <td>${r.m3}/${r.a3} (${pct(r.m3, r.a3)})</td>
+                    <td>${r.ftm}/${r.fta} (${pct(r.ftm, r.fta)})</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card rounded-2xl p-4 space-y-2 print-break">
+          <h3 class="text-sm font-bold">Full Game Possession Log (${(g.possessions || []).length} Plays)</h3>
+          ${(g.possessions || []).length ? g.possessions.map(p => `
+            <div class="bg-[#0B0F19] rounded-xl p-3 border border-slate-800 print-break">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold text-accent">P${p.number}</span>
+                  ${p.quarter ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-navy text-accent">${p.quarter}</span>` : ''}
+                </div>
+                <span class="text-[10px] font-bold ${p.paintTouch ? 'text-emerald-400' : 'text-slate-500'}">PT: ${p.paintTouch ? '✓' : 'X'}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${p.events.map(ev => renderEventChip(ev, foulLabel)).join('')}
+              </div>
+            </div>
+          `).join('') : `<p class="text-xs text-slate-500">No possessions logged yet.</p>`}
+        </div>
+      `;
+    }
+
+    // ROSTER
+    function renderRoster() {
+      const roster = state.players.filter(p => p.team === state.activeTeam).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">${state.activeTeam} Roster</h2>
+          ${isManager() ? `<button onclick="openAddPlayerModal()" class="px-3.5 py-2 bg-navy text-accent text-xs font-bold rounded-xl">+ Add Player</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${roster.map(p => `
+            <div class="card rounded-xl p-3.5 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-navy text-accent font-extrabold flex items-center justify-center">#${p.jersey}</div>
+                <div>
+                  <div class="font-bold text-sm">${p.name}</div>
+                  <div class="text-[11px] text-slate-400">${p.team} • ${p.active ? 'Active' : 'Inactive'}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openAddPlayerModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      modal.innerHTML = `
+        <div class="w-full max-w-sm card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Add Player (${state.activeTeam})</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <form onsubmit="addPlayer(event)" class="space-y-3">
+            <input id="ap-name" required placeholder="Player Name" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <input id="ap-jersey" required placeholder="Jersey #" class="w-full bg-[#0B0F19] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <button type="submit" class="w-full btn-touch bg-navy text-white font-bold rounded-xl">Save Player</button>
+          </form>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function addPlayer(e) {
+      e.preventDefault();
+      state.players.push({
+        id: 'p_' + Date.now(),
+        name: document.getElementById('ap-name').value.trim(),
+        jersey: document.getElementById('ap-jersey').value.trim(),
+        team: state.activeTeam,
+        active: true
+      });
+      saveState();
+      closeModal();
+      renderView();
+    }
+
+    // PLAYER STATS & SEASON STATS
+    function getSeasonAggregate() {
+      const teamGames = state.games.filter(g => g.team === state.activeTeam);
+      const agg = {};
+      const team = { pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0, pt: 0, to: 0 };
+      teamGames.forEach(g => {
+        const res = calcGameStats(g);
+        Object.keys(team).forEach(k => team[k] += res.team[k]);
+        Object.values(res.byJersey).forEach(r => {
+          if (!agg[r.jersey]) agg[r.jersey] = { jersey: r.jersey, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ftm: 0, fta: 0 };
+          ['pts', 'm2', 'a2', 'm3', 'a3', 'ftm', 'fta'].forEach(k => agg[r.jersey][k] += r[k]);
+        });
+      });
+      return { agg, team, games: teamGames };
+    }
+
+    function renderPlayerStats() {
+      const { agg, team } = getSeasonAggregate();
+      const rows = Object.values(agg).sort((a, b) => Number(a.jersey) - Number(b.jersey));
+      const modeToggle = `
+        <div class="flex bg-[#141925] rounded-xl p-1 border border-slate-800">
+          <button onclick="playerStatsMode='oneByOne'; renderView();" class="flex-1 py-2 text-xs font-bold rounded-lg transition ${playerStatsMode === 'oneByOne' ? 'bg-navy text-accent' : 'text-slate-400'}">One-by-One</button>
+          <button onclick="playerStatsMode='chart'; renderView();" class="flex-1 py-2 text-xs font-bold rounded-lg transition ${playerStatsMode === 'chart' ? 'bg-navy text-accent' : 'text-slate-400'}">Full Chart</button>
+        </div>
+      `;
+      if (!rows.length) {
+        return `<h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2>${modeToggle}<div class="card rounded-xl p-6 text-center text-xs text-slate-400">No player stats recorded yet.</div>`;
+      }
+      if (playerStatsMode === 'oneByOne') {
+        if (!rows.some(r => r.jersey === selectedStatJersey)) selectedStatJersey = rows[0].jersey;
+        const idx = rows.findIndex(r => r.jersey === selectedStatJersey);
+        const r = rows[idx];
+        const pl = state.players.find(p => p.team === state.activeTeam && p.jersey === r.jersey);
+        const prevJersey = rows[(idx - 1 + rows.length) % rows.length].jersey;
+        const nextJersey = rows[(idx + 1) % rows.length].jersey;
+        return `
+          <div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2><span class="text-[11px] text-slate-400">${idx + 1} of ${rows.length}</span></div>
+          ${modeToggle}
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${rows.map(item => `<button onclick="selectedStatJersey='${item.jersey}'; renderView();" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border ${item.jersey === r.jersey ? 'bg-accent text-[#0B0F19] border-accent' : 'bg-[#141925] text-slate-300 border-slate-800'}">#${item.jersey}</button>`).join('')}
+          </div>
+          <div class="card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg bg-navy text-accent text-xs font-extrabold">#${r.jersey}</span><span class="font-bold text-sm">${pl ? pl.name : 'Player #' + r.jersey}</span></div>
+              <div><span class="text-xl font-extrabold text-accent">${r.pts}</span><span class="text-[10px] text-slate-400 ml-1">PTS</span></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800"><div class="text-xs font-bold">${r.m2}/${r.a2} (${pct(r.m2, r.a2)})</div><div class="text-[10px] text-slate-400">2PT</div></div>
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800"><div class="text-xs font-bold">${r.m3}/${r.a3} (${pct(r.m3, r.a3)})</div><div class="text-[10px] text-slate-400">3PT</div></div>
+              <div class="bg-[#0B0F19] rounded-xl p-2 border border-slate-800"><div class="text-xs font-bold">${r.ftm}/${r.fta} (${pct(r.ftm, r.fta)})</div><div class="text-[10px] text-slate-400">FT</div></div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="selectedStatJersey='${prevJersey}'; renderView();" class="flex-1 btn-touch bg-[#141925] border border-slate-700 rounded-xl text-xs font-bold">← #${prevJersey}</button>
+            <button onclick="selectedStatJersey='${nextJersey}'; renderView();" class="flex-1 btn-touch bg-navy text-accent rounded-xl text-xs font-bold">#${nextJersey} →</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">${state.activeTeam} Player Stats</h2><span class="text-[11px] text-slate-400">Jersey Order</span></div>
+        ${modeToggle}
+        <div class="card rounded-2xl p-3 overflow-x-auto">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Player</th><th class="py-2 pr-3">PTS</th><th class="py-2 pr-3">2PT</th><th class="py-2 pr-3">3PT</th><th class="py-2">FT</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => {
+                const pl = state.players.find(p => p.team === state.activeTeam && p.jersey === r.jersey);
+                return `<tr class="border-b border-slate-800/50"><td class="py-2 pr-3 font-extrabold text-accent">#${r.jersey}</td><td class="py-2 pr-3 font-semibold">${pl ? pl.name : 'Player #' + r.jersey}</td><td class="py-2 pr-3 font-extrabold">${r.pts}</td><td class="py-2 pr-3">${r.m2}/${r.a2} (${pct(r.m2, r.a2)})</td><td class="py-2 pr-3">${r.m3}/${r.a3} (${pct(r.m3, r.a3)})</td><td class="py-2">${r.ftm}/${r.fta} (${pct(r.ftm, r.fta)})</td></tr>`;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="bg-[#17365D]/40 font-extrabold text-white border-t-2 border-navy">
+                <td class="py-2.5 pr-3 text-accent" colspan="2">TOTALS</td>
+                <td class="py-2.5 pr-3 text-accent">${team.pts}</td>
+                <td class="py-2.5 pr-3">${team.m2}/${team.a2} (${pct(team.m2, team.a2)})</td>
+                <td class="py-2.5 pr-3">${team.m3}/${team.a3} (${pct(team.m3, team.a3)})</td>
+                <td class="py-2.5">${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderSeasonStats() {
+      const { team, games } = getSeasonAggregate();
+      return `
+        <h2 class="text-lg font-extrabold">${state.activeTeam} Season Totals</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="card rounded-xl p-4"><div class="text-2xl font-extrabold text-accent">${team.pts}</div><div class="text-xs text-slate-400">Total Points</div></div>
+          <div class="card rounded-xl p-4"><div class="text-2xl font-extrabold">${games.length}</div><div class="text-xs text-slate-400">Total Games</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.m2}/${team.a2} (${pct(team.m2, team.a2)})</div><div class="text-xs text-slate-400">2-Point Shooting</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.m3}/${team.a3} (${pct(team.m3, team.a3)})</div><div class="text-xs text-slate-400">3-Point Shooting</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold">${team.ftm}/${team.fta} (${pct(team.ftm, team.fta)})</div><div class="text-xs text-slate-400">Free Throws</div></div>
+          <div class="card rounded-xl p-4"><div class="text-xl font-extrabold text-accent">${team.pt} / ${team.to}</div><div class="text-xs text-slate-400">Paint Touches / Team TO</div></div>
+        </div>
+      `;
+    }
+
+    // BULK DATA TOOLS (DEMO DATA, BULK UPLOAD, EXPORT, BULK DELETE)
+    function openDataToolsModal() {
+      if (!isManager()) return;
+      const modal = document.getElementById('modal-root');
+      const teamGames = state.games.filter(g => g.team === state.activeTeam);
+      modal.innerHTML = `
+        <div class="w-full max-w-md card rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">Data Tools (${state.activeTeam})</h3>
+            <button onclick="closeModal()" class="text-slate-400 text-lg">✕</button>
+          </div>
+          <div class="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-bold text-accent uppercase tracking-wider">1. Demo Data</h4>
+            <p class="text-[11px] text-slate-400">Load 2 sample games with plays to test the box score, player stats, and printable stat sheet.</p>
+            <div class="flex gap-2">
+              <button onclick="loadDemoData()" class="flex-1 btn-touch bg-navy text-accent text-xs font-bold rounded-xl">Load Demo Data</button>
+              <button onclick="removeDemoData()" class="flex-1 btn-touch bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-bold rounded-xl">Remove Demo Data</button>
+            </div>
+          </div>
+          <div class="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-bold text-accent uppercase tracking-wider">2. Bulk Upload / Export (JSON)</h4>
+            <div class="flex gap-2">
+              <button onclick="exportDataJSON()" class="flex-1 btn-touch bg-slate-800 text-white text-xs font-bold rounded-xl">Download Backup</button>
+              <label class="flex-1 btn-touch bg-slate-800 text-accent text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer">
+                Upload .json
+                <input type="file" accept=".json,application/json" onchange="handleBulkFileUpload(event)" class="hidden">
+              </label>
+            </div>
+            <textarea id="bulk-json-input" rows="3" placeholder="Or paste JSON array of games here..." class="w-full bg-[#141925] border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-white font-mono"></textarea>
+            <button onclick="handleBulkTextUpload()" class="w-full btn-touch bg-navy text-white text-xs font-bold rounded-xl">Import Pasted JSON</button>
+          </div>
+          <div class="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider">3. Bulk Delete Games</h4>
+            <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+              ${teamGames.length ? teamGames.map(g => `
+                <label class="flex items-center gap-2 bg-[#141925] border border-slate-800 rounded-lg px-2.5 py-2 text-xs cursor-pointer">
+                  <input type="checkbox" class="bulk-del-check" value="${g.id}">
+                  <span class="truncate"><b>vs ${g.opponent}</b> <span class="text-slate-400">(${g.date})</span></span>
+                </label>
+              `).join('') : `<p class="text-[11px] text-slate-500">No games to delete.</p>`}
+            </div>
+            <div class="flex gap-2">
+              <button onclick="bulkDeleteSelectedGames()" class="flex-1 btn-touch bg-rose-800 text-white text-xs font-bold rounded-xl">Delete Selected</button>
+              <button onclick="bulkClearAllPossessions()" class="flex-1 btn-touch bg-amber-950/70 border border-amber-700 text-amber-300 text-xs font-bold rounded-xl">Clear All Plays</button>
+            </div>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function loadDemoData() {
+      if (!isManager()) return;
+      state.games = state.games.filter(g => !String(g.id).startsWith('g_demo_'));
+      state.games.push(
+        {
+          id: 'g_demo_1', date: '2026-11-18', opponent: 'DEMO - Oak Hill', oppFoulLabel: 'OHfoul',
+          team: state.activeTeam, homeAway: 'Home', status: 'Completed', quarter: 'Final', oppScore: 41,
+          reviewedPlayers: [],
+          possessions: [
+            { number: 1, quarter: 'Q1', paintTouch: true, events: [{ id: 'd1', type: 'lu', jersey: '1', made: true }] },
+            { number: 2, quarter: 'Q1', paintTouch: false, events: [{ id: 'd2', type: '3pt', jersey: '2', made: true }] },
+            { number: 3, quarter: 'Q1', paintTouch: true, events: [{ id: 'd3', type: 'lu', jersey: '3', made: false }, { id: 'd4', type: 'oreb', jersey: '55' }, { id: 'd5', type: 'lu', jersey: '55', made: true }] },
+            { number: 4, quarter: 'Q2', paintTouch: false, events: [{ id: 'd6', type: 'to', jersey: null }] },
+            { number: 5, quarter: 'Q2', paintTouch: true, events: [{ id: 'd7', type: 'mr', jersey: '4', made: true }, { id: 'd8', type: 'oppfoul', jersey: null }, { id: 'd9', type: 'ft', jersey: '4', made: true }] },
+            { number: 6, quarter: 'Q3', paintTouch: false, events: [{ id: 'd10', type: '3pt', jersey: '3', made: true }] },
+            { number: 7, quarter: 'Q4', paintTouch: true, events: [{ id: 'd11', type: 'lu', jersey: '2', made: true }] }
+          ]
+        },
+        {
+          id: 'g_demo_2', date: '2026-11-20', opponent: 'DEMO - Cedar Ridge', oppFoulLabel: 'CRfoul',
+          team: state.activeTeam, homeAway: 'Away', status: 'In progress', quarter: 'Q2', oppScore: 10,
+          reviewedPlayers: [],
+          possessions: [
+            { number: 1, quarter: 'Q1', paintTouch: true, events: [{ id: 'd12', type: 'lu', jersey: '5', made: true }] },
+            { number: 2, quarter: 'Q1', paintTouch: false, events: [{ id: 'd13', type: '3pt', jersey: '1', made: false }] },
+            { number: 3, quarter: 'Q2', paintTouch: true, events: [{ id: 'd14', type: 'lu', jersey: '10', made: true }] }
+          ]
+        }
+      );
+      saveState();
+      closeModal();
+      showToast('Demo data loaded!');
+      renderView();
+    }
+
+    function removeDemoData() {
+      state.games = state.games.filter(g => !String(g.id).startsWith('g_demo_'));
+      saveState();
+      closeModal();
+      showToast('Demo games removed');
+      renderView();
+    }
+
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `courtside-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded');
+    }
+
+    function applyImportedPayload(parsed) {
+      if (Array.isArray(parsed)) {
+        state.games.push(...parsed.map((g, i) => ({
+          id: g.id || ('g_imp_' + Date.now() + '_' + i),
+          date: g.date || new Date().toISOString().split('T')[0],
+          opponent: g.opponent || 'Imported Opponent',
+          oppFoulLabel: g.oppFoulLabel || 'OPPfoul',
+          team: g.team || state.activeTeam,
+          homeAway: g.homeAway || 'Home',
+          status: (g.possessions && g.possessions.length) ? (g.status || 'In progress') : 'Upcoming',
+          quarter: g.quarter || 'Q1',
+          oppScore: Number(g.oppScore) || 0,
+          possessions: Array.isArray(g.possessions) ? g.possessions : [],
+          reviewedPlayers: Array.isArray(g.reviewedPlayers) ? g.reviewedPlayers : []
+        })));
+      } else if (parsed && Array.isArray(parsed.games)) {
+        state.games = parsed.games;
+        if (Array.isArray(parsed.players)) state.players = parsed.players;
+      } else {
+        throw new Error('JSON must be a games array or a COURTSIDE backup object.');
+      }
+      saveState();
+      closeModal();
+      showToast('Bulk data imported!');
+      renderView();
+    }
+
+    function handleBulkFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { applyImportedPayload(JSON.parse(reader.result)); }
+        catch (err) { showToast('Import error: ' + err.message); }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleBulkTextUpload() {
+      const txt = document.getElementById('bulk-json-input').value.trim();
+      if (!txt) return showToast('Paste JSON first');
+      try { applyImportedPayload(JSON.parse(txt)); }
+      catch (err) { showToast('Invalid JSON: ' + err.message); }
+    }
+
+    function bulkDeleteSelectedGames() {
+      const ids = Array.from(document.querySelectorAll('.bulk-del-check:checked')).map(el => el.value);
+      if (!ids.length) return showToast('Select at least one game');
+      state.games = state.games.filter(g => !ids.includes(g.id));
+      saveState();
+      closeModal();
+      showToast(`Deleted ${ids.length} game(s)`);
+      renderView();
+    }
+
+    function bulkClearAllPossessions() {
+      state.games.forEach(g => {
+        if (g.team === state.activeTeam) {
+          g.possessions = [];
+          g.oppScore = 0;
+          g.quarter = 'Q1';
+          if (g.status !== 'Completed') g.status = 'Upcoming';
+        }
+      });
+      saveState();
+      closeModal();
+      showToast('Cleared all plays & reset open games to Upcoming');
+      renderView();
+    }
+
+    function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
